@@ -1826,6 +1826,133 @@ function fit(){
 $('board').appendChild($('hint'));
 new ResizeObserver(fit).observe($('board'));
 
+/* sound effects, synthesised with Web Audio */
+let ac = null, noiseBuf = null, muted = false;
+try{ muted = localStorage.getItem('ddr-muted') === '1'; }catch(e){}
+function audio(){
+  const A = window.AudioContext || window.webkitAudioContext;
+  if(!A) return;
+  if(!ac){
+    ac = new A();
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for(let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+  }
+  if(ac.state !== 'running') ac.resume();
+}
+function env(src, dur, vol, delay){
+  const t = ac.currentTime + delay, v = ac.createGain();
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(v); v.connect(ac.destination); src.start(t); src.stop(t + dur);
+}
+function tone(type, from, to, dur, vol, delay=0){
+  const o = ac.createOscillator(), t = ac.currentTime + delay;
+  o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  env(o, dur, vol, delay);
+}
+function noise(freq, dur, vol, delay=0){
+  const n = ac.createBufferSource(), f = ac.createBiquadFilter();
+  n.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; n.connect(f);
+  const t = ac.currentTime + delay, v = ac.createGain();
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  f.connect(v); v.connect(ac.destination); n.start(t); n.stop(t + dur);
+}
+const SFX = {
+  click:   ()=>{ tone('triangle', 620, 320, .07, .12); },
+  slash:   ()=>{ noise(2600, .09, .16); },
+  shot:    ()=>{ tone('square', 900, 260, .1, .04); },
+  hit:     ()=>{ noise(700, .07, .14); },
+  bite:    ()=>{ tone('sawtooth', 180, 70, .12, .09); },
+  death:   ()=>{ noise(1400, .16, .12); tone('triangle', 260, 60, .2, .08); },
+  summon:  ()=>{ tone('sine', 110, 520, .35, .14); noise(900, .3, .06); },
+  spell:   ()=>{ tone('sawtooth', 700, 90, .4, .09); tone('sine', 300, 900, .3, .08); },
+  ability: ()=>{ tone('square', 130, 320, .22, .06); },
+  hurt:    ()=>{ tone('sine', 120, 40, .25, .3); },
+  boss:    ()=>{ tone('sawtooth', 90, 40, 1, .18); noise(200, .9, .2); },
+  wave:    ()=>{ tone('sawtooth', 220, 220, .25, .08); tone('sawtooth', 330, 330, .4, .08, .22); },
+  win:     ()=>{ [392, 494, 587, 784].forEach((f, i)=> tone('triangle', f, f, .3, .14, i*.13)); },
+  lose:    ()=>{ [330, 262, 196, 131].forEach((f, i)=> tone('sawtooth', f, f*.95, .4, .1, i*.2)); }
+};
+const lastSfx = {};
+function sfx(name){
+  if(muted || !ac || ac.state !== 'running') return;
+  const now = performance.now();
+  if(now - (lastSfx[name] || 0) < 90) return;
+  lastSfx[name] = now; SFX[name]();
+}
+for(const ev of ['pointerdown','touchend','keydown']) document.addEventListener(ev, audio, true);
+document.addEventListener('click', e=>{ audio(); if(e.target.closest('button')) sfx('click'); }, true);
+
+const soundBtn = document.createElement('button');
+const soundLabel = ()=>{ soundBtn.textContent = muted ? '\u{1F507}' : '\u{1F50A}'; soundBtn.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off'); };
+soundBtn.onclick = ()=>{ muted = !muted; try{ localStorage.setItem('ddr-muted', muted ? '1' : '0'); }catch(e){} soundLabel(); };
+soundLabel(); $('speed').before(soundBtn);
+
+/* background music: low drone and bells, war drums in battle */
+let musicOff = false, bus = null, beat = 0, nextAt = 0;
+try{ musicOff = localStorage.getItem('ddr-music-off') === '1'; }catch(e){}
+function note(type, freq, at, dur, vol, attack=0.02, end=freq){
+  const o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, at); o.frequency.exponentialRampToValueAtTime(end, at + dur);
+  v.gain.setValueAtTime(0.001, at);
+  v.gain.exponentialRampToValueAtTime(vol, at + attack);
+  v.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  o.connect(v); v.connect(bus); o.start(at); o.stop(at + dur);
+}
+setInterval(()=>{
+  if(!ac || ac.state !== 'running') return;
+  if(!bus){ bus = ac.createGain(); bus.connect(ac.destination); }
+  const off = musicOff || document.hidden;
+  bus.gain.value = off ? 0 : 1;
+  if(off) return;
+  const battle = g && g.state === 'play' && !paused && !modalOpen;
+  const boss = battle && g.mons.some(m => m.boss);
+  const len = boss ? 0.28 : battle ? 0.36 : 0.55;
+  if(nextAt < ac.currentTime) nextAt = ac.currentTime + 0.05;
+  while(nextAt < ac.currentTime + 0.6){
+    const bar = Math.floor(beat / 8) % 4, step = beat % 8;
+    const root = [55, 43.65, 49, 41.2][bar];
+    if(step === 0){
+      note('sawtooth', root, nextAt, len*8.5, 0.025, len*2);
+      note('sine', root*2, nextAt, len*8.5, 0.07, len*2);
+      note('triangle', root*3, nextAt, len*8.5, 0.022, len*3);
+    }
+    const bell = [4, 0, 4.76, 0, 6, 0, 4.76, 0][step];
+    if(bell) note('triangle', root*bell*(bar % 2 && step === 4 ? 1.125 : 1), nextAt, len*3, 0.035);
+    if(battle && (step % 4 === 0 || (boss && step % 2 === 0) || step === 7)) note('sine', 110, nextAt, 0.22, 0.16, 0.005, 38);
+    beat++; nextAt += len;
+  }
+}, 200);
+const musicBtn = document.createElement('button');
+const musicLabel = ()=>{ musicBtn.textContent = '\u{1F3B5}'; musicBtn.style.opacity = musicOff ? 0.4 : 1; musicBtn.setAttribute('aria-label', musicOff ? 'Turn music on' : 'Turn music off'); };
+musicBtn.onclick = ()=>{ musicOff = !musicOff; try{ localStorage.setItem('ddr-music-off', musicOff ? '1' : '0'); }catch(e){} musicLabel(); };
+musicLabel(); $('speed').before(musicBtn);
+
+let heard = {};
+function listen(){
+  requestAnimationFrame(listen);
+  if(!g) return;
+  const now = {g, units:g.units.length, kills:g.kills, hero:g.hero, energy:g.energy, shots:g.shots.length, wave:g.wave, gate:g.gatePulse || 0};
+  const rose = (o, key, field)=>{ const up = (o[key] || 0) > (o[field] || 0); o[field] = o[key] || 0; return up; };
+  for(const u of g.units) if(rose(u, 'swing', '_sw')) sfx('slash');
+  for(const m of g.mons){
+    if(rose(m, 'atk', '_a')) sfx('bite');
+    if(rose(m, 'cast', '_c')) sfx('ability');
+    if(rose(m, 'flash', '_f')) sfx('hit');
+  }
+  if(heard.g === g){
+    if(now.units > heard.units) sfx('summon');
+    else if(heard.energy - now.energy >= 2) sfx('spell');
+    if(now.shots > heard.shots) sfx('shot');
+    if(now.kills > heard.kills) sfx('death');
+    if(now.hero < heard.hero) sfx(now.hero <= 0 ? 'lose' : 'hurt');
+    if(now.wave > heard.wave) sfx(now.wave >= g.waves.length ? 'win' : 'wave');
+    if(now.gate > heard.gate + .5) sfx(now.gate > 1.3 ? 'boss' : 'wave');
+  }
+  heard = now;
+}
+requestAnimationFrame(listen);
+
 const disc = (a,b,r,c)=>{ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(a,b,r,0,6.283); ctx.fill(); };
 const box  = (a,b,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(a,b,w,h); };
 const poly = (c,...p)=>{ ctx.fillStyle=c; ctx.beginPath(); p.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q)); ctx.closePath(); ctx.fill(); };
