@@ -1,0 +1,2422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dark Dungeon Reborn — Shadow Monarch Edition</title>
+<meta name="claude:search" content="Dark Dungeon Reborn, a dungeon tower defense game where you command an undead army against monsters and bosses, drawn in an inked manhwa style.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600;700&display=swap">
+<style>
+:root{
+  --bg:#0e090d;--panel:#1c141c;--panel2:#271c27;--line:#3f2e3d;--fg:#f3ecf1;--muted:#a896a3;
+  --soul:#5dd6b0;--magic:#8b6cf0;--gold:#e8a94a;--core:#ff5c77;--danger:#e04856;
+  --display:'Grenze Gotisch',Georgia,serif;color-scheme:dark
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif;
+  overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none
+}
+#app{
+  height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;gap:4px;
+  padding:6px max(12px,env(safe-area-inset-right,0px)) max(6px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))
+}
+header{display:flex;justify-content:space-between;align-items:center;gap:4px}
+h1{font:700 16px var(--display);margin:0;letter-spacing:.3px;color:#e6d7f5;white-space:nowrap}
+button{
+  font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;cursor:pointer;transition:transform .06s,background .15s,border-color .15s,box-shadow .2s
+}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.42;cursor:not-allowed}
+header button{padding:3px 6px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:3px}
+header button.accent{border-color:var(--magic);background:#251c3d;color:#cbb9ff}
+header button.gate-btn{border-color:var(--gold);background:#2b2014;color:#ffd059}
+#stats{
+  display:flex;justify-content:space-between;align-items:center;gap:4px;
+  font-size:11px;font-variant-numeric:tabular-nums;background:var(--panel);
+  padding:3px 7px;border-radius:7px;border:1px solid var(--line)
+}
+.st-grp{display:flex;gap:7px;align-items:center}
+#hp,#energy{position:relative;background:var(--panel);border-radius:7px;overflow:hidden;flex:none;border:1px solid var(--line)}
+#hp{height:16px}#energy{height:13px}
+#hpfill,#fill{height:100%;width:0;transition:width .12s linear}
+#fill{background:linear-gradient(90deg,#6b4ce6,#9f84ff)}
+#hptext,#etext{position:absolute;inset:0;text-align:center;font-size:10px;line-height:12px}
+#hptext{font-weight:700;font-size:11px;line-height:15px;text-shadow:0 1px 2px #000}
+#board{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+canvas{display:block;border-radius:10px;touch-action:none;box-shadow:0 4px 20px rgba(0,0,0,.6)}
+#over{
+  position:absolute;inset:0;display:flex;background:rgba(11,7,11,.94);
+  border-radius:10px;overflow-y:auto;padding:8px;z-index:10
+}
+#box{width:100%;max-width:345px;margin:auto;text-align:center;display:flex;flex-direction:column;gap:7px;padding-block:6px}
+#box h2{font:700 23px var(--display);margin:0;color:#efe5ff}
+#box p{margin:0;font-size:12px;line-height:1.4;color:var(--muted)}
+#box button{padding:8px 10px;font-size:12px;text-align:left;border-width:1.5px}
+#box button.go{text-align:center;background:var(--magic);border-color:#a58cff;font-weight:700;font-size:13.5px;color:#fff}
+#box button.mid{text-align:center}
+#box input[type=range]{width:100%;accent-color:var(--magic);cursor:pointer}
+
+/* Scrollable 6-Spell Dark Mage Bar with Icons & Radial Cooldown Sweep */
+#spells{
+  display:flex;gap:5px;overflow-x:auto;min-width:0;flex:none;
+  touch-action:pan-x;padding-bottom:2px;scrollbar-width:thin
+}
+.spell-card{
+  flex:0 0 104px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;
+  padding:4px 4px 4px;line-height:1.15;min-width:0;background:linear-gradient(180deg,#231926,#171019);
+  border:1.5px solid var(--line);border-radius:9px
+}
+.spell-card.sel{
+  border-color:var(--soul);background:linear-gradient(180deg,#1c363b,#142529);
+  box-shadow:0 0 12px rgba(93,214,176,.35)
+}
+.spell-card.no{opacity:.58}
+.spell-card.locked{opacity:.42;filter:grayscale(.7)}
+.spell-top{display:flex;align-items:center;justify-content:space-between;width:100%;padding:0 2px;z-index:2}
+.spell-key{font-size:9px;font-weight:700;color:var(--muted);background:rgba(0,0,0,.45);padding:1px 4px;border-radius:4px}
+.spell-cost{font-size:9.5px;font-weight:700;color:#cbb9ff;background:rgba(139,108,240,.22);padding:1px 5px;border-radius:4px}
+.spell-ico{
+  width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  margin:1px 0 2px;border-radius:50%;background:rgba(255,255,255,.04);z-index:2;
+  transition:transform .15s
+}
+.spell-card.sel .spell-ico{transform:scale(1.12)}
+.spell-card b{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;z-index:2}
+.spell-card small{font-size:9px;color:var(--muted);z-index:2;white-space:nowrap}
+
+/* Radial Cooldown Overlay + Countdown Timer + Ready Flash */
+.cd-sweep{
+  position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;
+  background:conic-gradient(rgba(10,6,12,.82) var(--deg,0deg), rgba(10,6,12,.25) 0deg);
+  transition:opacity .12s
+}
+.cooling .cd-sweep{opacity:1}
+.cd-timer{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff;
+  text-shadow:0 1px 4px #000, 0 0 8px rgba(139,108,240,.9);
+  pointer-events:none;z-index:4;opacity:0
+}
+.cooling .cd-timer{opacity:1}
+@keyframes readyPulse{
+  0%{box-shadow:0 0 0 0 rgba(93,214,176,.75);border-color:#5dd6b0}
+  100%{box-shadow:0 0 0 8px rgba(93,214,176,0)}
+}
+.ready-flash{animation:readyPulse .45s ease-out}
+
+/* Army Bar with Icons & Radial Cooldown */
+#army{display:flex;gap:5px;overflow-x:auto;min-width:0;flex:none;touch-action:pan-x;padding-bottom:1px;scrollbar-width:thin}
+#army button{
+  flex:0 0 110px;border-width:1.5px;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;padding:4px 4px;line-height:1.15
+}
+.army-head{display:flex;align-items:center;gap:4px;max-width:102px;z-index:2}
+.army-head svg{flex:none}
+#army b{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:2}
+#army small{font-size:9.5px;color:var(--muted);z-index:2}
+#hint{font-size:11px;color:#d6c6d3;text-align:center;min-height:14px;font-weight:500}
+
+/* Gate Picker Box inside Menu */
+.gate-picker{
+  background:var(--panel2);border:1.5px solid var(--line);border-radius:9px;
+  padding:8px;display:flex;flex-direction:column;gap:6px;text-align:left
+}
+.gate-picker-top{display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.gate-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.gate-presets button{padding:4px 2px!important;font-size:10.5px!important;text-align:center!important;font-weight:700}
+.gate-presets button.active{border-color:var(--gold);background:#332512;color:#ffd059}
+
+/* Army & Evolution Modal Cards */
+.evo-list{display:flex;flex-direction:column;gap:6px;text-align:left;max-height:295px;overflow-y:auto;padding-right:2px}
+.evo-card{background:var(--panel2);border:1.5px solid var(--line);border-radius:8px;padding:7px;display:flex;flex-direction:column;gap:4px}
+.evo-top{display:flex;justify-content:space-between;align-items:center}
+.evo-title{font-weight:700;font-size:13px;display:flex;align-items:center;gap:5px}
+.evo-tier{font-size:10px;padding:1px 6px;border-radius:10px;font-weight:700;background:#140f14}
+.evo-stats{font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+.evo-skill{font-size:10.5px;color:#cbb9ff;background:rgba(139,108,240,.12);padding:3px 5px;border-radius:5px;border-left:2px solid var(--magic)}
+.evo-acts{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px}
+.evo-acts button{padding:5px 4px!important;font-size:11px!important;text-align:center!important;font-weight:600}
+.badge-row{display:flex;justify-content:center;gap:8px;font-size:11px;background:var(--panel);padding:4px 8px;border-radius:6px;border:1px solid var(--line)}
+.grade-big{font:700 34px var(--display);line-height:1;margin:2px 0}
+#view{position:absolute;inset:0;display:flex;overflow:auto}
+#view canvas{margin:auto;flex:none;touch-action:manipulation}
+header{flex-wrap:wrap}
+/* dock and buttons */
+button{background:linear-gradient(#322338,#1a111d);border-color:#55405c;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 0 #07040a}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 2px 6px #000}
+button:focus-visible{outline:2px solid #63ffb0;outline-offset:1px}
+#box{max-width:420px}
+#box button.go{background:linear-gradient(#9d7bff,#5a34c4);border-color:#e8c878;font:700 18px var(--display);padding:10px}
+#box button.mid{font-weight:700;font-size:13px;padding:11px}
+#box button.quiet{background:none;border:0;box-shadow:none;color:var(--muted);font-weight:400;font-size:11px;padding:4px;text-decoration:underline}
+#box h2.title{font-size:38px;line-height:.95;color:#f4ecff;text-shadow:0 3px 0 #2a1148,0 0 22px #8b5cff}
+.pic{width:44px;height:44px;object-fit:contain;flex:none;pointer-events:none}
+.pic.big{width:66px;height:66px;border-radius:10px;background:radial-gradient(#3a2660,#0d0814 72%);border:1px solid #55405c}
+.pic.dim{filter:brightness(.15) drop-shadow(0 0 3px #8b6cf0)}
+.parade{display:flex;justify-content:center;background:radial-gradient(60% 80% at 50% 70%,#3b2168,transparent);border-bottom:2px solid #55405c}
+.parade .pic{width:66px;height:74px;margin-inline:-4px;min-width:0;flex:0 1 66px}
+.menu-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.menu-stats div{background:#170f1d;border:1px solid var(--line);border-radius:8px;padding:5px}
+.menu-stats b{display:block;font:700 22px var(--display);color:#ffd059}
+.menu-stats span{font-size:10px;color:var(--muted)}
+.evo-list{max-height:52vh;gap:9px}
+.evo-card{flex:none}
+.evo-title{text-align:left;gap:9px}
+.evo-line{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.evo-line div{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);border-radius:7px;background:#140d19}
+.evo-line .pic{width:100%;height:40px}
+.evo-line small{font-size:9px;color:var(--muted)}
+.evo-line .now{border-color:var(--tc);box-shadow:0 0 8px var(--tc)}
+.evo-line .later .pic{filter:grayscale(1) brightness(.5)}
+#army{display:flex;gap:6px;padding:2px 1px 5px;overflow-x:auto}
+#army button{flex:1 0 78px;max-width:104px;height:92px;padding:2px 3px 4px;gap:0;justify-content:flex-end;border:1.5px solid var(--tc);border-radius:10px;background:radial-gradient(90% 65% at 50% 32%,#3b2660,#140d1c)}
+#army .pic{width:56px;height:50px}
+#army b{font-size:10px;max-width:100%}
+.tier-tag,.slot-tag{position:absolute;top:3px;font-size:9px;font-weight:800;color:var(--tc)}
+.tier-tag{left:5px}.slot-tag{right:5px;color:#d9cfe0}
+.price{display:flex;gap:8px;font-size:10.5px;font-weight:800}
+.price i{font-style:normal}.price .s{color:var(--soul)}.price .m{color:#b9a2ff}
+.price .s::before{content:'◆ '}.price .m::before{content:'⚡'}
+#spells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding-bottom:3px}
+.spell-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;min-width:0;height:78px;padding:4px 2px;border-radius:10px;position:relative;overflow:hidden}
+.spell-card .spell-top{position:absolute;top:2px;right:2px;left:auto;width:auto;padding:0}
+.spell-card .spell-key{display:none}
+.spell-card .spell-ico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(#33244a,#0c0710);margin-top:3px}
+.spell-card b{font-size:9.5px;line-height:1.05;white-space:normal;text-align:center}
+.spell-card small{display:none}
+.spell-card.locked small{display:block;font-size:8.5px}
+.spell-card.locked b{display:none}
+.spell-card.sel{border-color:#63ffb0;box-shadow:0 0 10px #63ffb0}
+#energy{height:15px;border-color:#6b52b8}
+#energy::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#0e090d calc(10% - 2px) 10%)}
+#etext{z-index:1;font-weight:700;text-shadow:0 1px 3px #000}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Dark Dungeon Reborn</h1>
+    <div style="display:flex;gap:3px">
+      <button id="gateJumpBtn" class="gate-btn" title="Jump to any Gate 1-100">Gate</button>
+      <button id="armyBtn" class="accent">Army</button>
+      <button id="zoom">Zoom</button>
+      <button id="speed">1x</button>
+      <button id="pause">Pause</button>
+      <button id="home">Menu</button>
+    </div>
+  </header>
+  <div id="stats">
+    <span id="lvl"></span>
+    <div class="st-grp">
+      <span id="towers" style="color:var(--gold)"></span>
+      <span id="souls" style="color:var(--soul);font-weight:700"></span>
+      <span id="cores" style="color:var(--core);font-weight:700"></span>
+    </div>
+  </div>
+  <div id="hp"><div id="hpfill"></div><span id="hptext"></span></div>
+  <div id="board">
+    <div id="view"><canvas id="c" aria-label="Dungeon map"></canvas></div>
+    <div id="over"><div id="box"></div></div>
+  </div>
+  <div id="hint"></div>
+  <div id="energy"><div id="fill"></div><span id="etext"></span></div>
+  <div id="army"></div>
+  <div id="spells"></div>
+</div>
+
+<script>
+const W=360, H=560, HERO={x:180,y:514};
+const $=id=>document.getElementById(id);
+
+/* ============================================================================
+   SVG ICONS FOR 6 DARK MAGE SPELLS & 6 SHADOW LINEAGES
+   ============================================================================ */
+const ICONS = {
+  wall: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e8e3d5" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v16M12 3v18M19 4v16"/><path d="M3 8h18M3 16h18" stroke="#5dd6b0"/></svg>`,
+  curse: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#b194ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7a5 5 0 0 1 5 5c0 3-2.5 5-5 5s-4-2-4-4a3 3 0 0 1 3-3"/><circle cx="12" cy="12" r="1.5" fill="#5dd6b0"/></svg>`,
+  boom: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ff5c77" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="6"/><path d="M9 17v3h6v-3M10 11h.01M14 11h.01"/><path d="M4 4l3 3M20 4l-3 3M3 13h3M18 13h3" stroke="#ffd059"/></svg>`,
+  ruler: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#68b5ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v14M7 12l5 5 5-5"/><path d="M4 20h16" stroke="#ffd059"/></svg>`,
+  exchange: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5dd6b0" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 21l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+  domain: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#ffd059" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-2-10-4 4-3-7-3 7-4-4-2 10z"/><circle cx="12" cy="15" r="2" fill="#ff2a55"/></svg>`,
+  bone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="8" r="5"/><path d="M9 13v5h6v-5M10 8h.01M14 8h.01"/></svg>`,
+  beast: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6l4 4h8l4-4v9l-8 5-8-5z"/><path d="M9 13h.01M15 13h.01"/></svg>`,
+  wraith: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a7 7 0 0 0-7 7v11l3.5-2.5L12 21l3.5-2.5L19 21V10a7 7 0 0 0-7-7z"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="10" r="1"/></svg>`,
+  cultist: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2C8 7 6 10.5 6 14a6 6 0 0 0 12 0c0-3.5-2-7-6-12z"/></svg>`,
+  golem: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6M8 14h8"/></svg>`,
+  drake: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4L2 10l6 2 4 8 4-8 6-2-10-6z"/></svg>`
+};
+
+/* ============================================================================
+   1. CLASS PROMOTION TIERS & 6 SHADOW LINEAGES (REBALANCED COOLDOWNS)
+   ============================================================================ */
+const TIERS = [
+  { name:'Shadow Soldier',  reqLv:1,  mult:1.0,  costMult:1.0, energyAdd:0, summonCd:1.5, col:'#7ee8c7', badge:'T1 · Soldier' },
+  { name:'Shadow Archer',   reqLv:5,  mult:1.25, costMult:1.6, energyAdd:1, summonCd:3, col:'#68b5ff', badge:'T2 · Archer' },
+  { name:'Shadow Commander',reqLv:12, mult:1.55, costMult:2.4,energyAdd:2, summonCd:5, col:'#f0c13c', badge:'T3 · Commander' },
+  { name:'Dread Knight',    reqLv:20, mult:1.9,  costMult:3.4, energyAdd:3, summonCd:7, col:'#d57aff', badge:'T4 · Knight' },
+  { name:"Monarch's Guard", reqLv:35, mult:2.3,  costMult:4.6, energyAdd:3, summonCd:10, col:'#ff5c77', badge:'T5 · Monarch' }
+];
+
+const LINEAGES = {
+  bone: {
+    name:'Bone Infantry', unlockFloor:1, cost:4, energy:3, hp:95, dmg:17, cd:.66, range:22, sp:74, shape:'skel', col:'#e8e3d5',
+    desc:'Disciplined frontline vanguard that holds narrow chokepoints.',
+    tiers:[
+      {title:'Bone Soldier', role:'Melee', skill:'Pack Tactics: +8% atk speed per adjacent Soldier (max +24%).'},
+      {title:'Skeleton Marksman', role:'Ranged', range:94, skill:'Volley of Darkness: Every 5th shot fires 2 extra piercing arrows (65% DMG).'},
+      {title:'Bone Commander', role:'Melee Aura', range:25, skill:"Sovereign's Vanguard: Nearby T1-T2 allies gain +20% DMG & SPD."},
+      {title:'Death Knight', role:'Heavy Cleave', range:28, splash:32, skill:'Abyssal Cleave: Every 4th strike cleaves AOE & leeches 15% HP.'},
+      {title:'Marshal of Ash', role:'Monarch Guard', range:30, splash:38, skill:'Domain of Monarch: Consumes a corpse every 8s to raise a temporary Soldier.'}
+    ]
+  },
+  beast: {
+    name:'Shadow Wolf', unlockFloor:4, cost:5, energy:3, hp:86, dmg:20, cd:.48, range:20, sp:108, shape:'hound', col:'#5dd6b0',
+    desc:'High-speed flanking predator that intercepts fast runners.',
+    tiers:[
+      {title:'Shadow Hound', role:'Fast Melee', skill:'Pack Tactics: +8% atk speed when hunting in packs.'},
+      {title:'Void Stalker', role:'Ranged Bolt', range:82, skill:'Shadow Fang Volley: Every 5th attack fires 2 extra dark bolts (65% DMG).'},
+      {title:'Alpha Direwolf', role:'Aura Bruiser', range:24, skill:"Sovereign's Howl: Nearby T1-T2 allies gain +20% DMG & SPD."},
+      {title:'Fenrir Knight', role:'Cleave Beast', range:26, splash:30, skill:'Soul Rend: Cleaves foes every 4th strike & leeches 15% HP.'},
+      {title:'Abyssal Cerberus', role:'Monarch Beast', range:28, splash:34, skill:'Domain of Monarch: Consumes a corpse every 8s to raise a phantom wolf.'}
+    ]
+  },
+  wraith: {
+    name:'Wraith Assassin', unlockFloor:12, cost:7, energy:4, hp:68, dmg:23, cd:.78, range:88, sp:66, fly:true, shape:'ghost', col:'#9c88ff',
+    desc:'Airborne phantom capable of striking flying & ground enemies.',
+    tiers:[
+      {title:'Shade Whisper', role:'Flying Ranged', skill:'Spectral Touch: Ignores ground terrain & intercepts flying foes.'},
+      {title:'Night Banshee', role:'Piercing Mage', range:100, skill:'Phantom Volley: Fires 2 extra piercing soul shards every 5th shot.'},
+      {title:'Wraith Commander', role:'Aura Specter', range:96, skill:'Dread Presence: Empowers nearby T1-T2 allies (+20% DMG/SPD).'},
+      {title:'Reaper Knight', role:'Executioner', range:92, splash:26, skill:'Soul Harvest: AOE scythe blast every 4th hit leeches 15% HP.'},
+      {title:'Shadow Sovereign', role:'Monarch Wraith', range:104, splash:32, skill:'Domain of Monarch: Raises shades from corpses & pulses dark burn.'}
+    ]
+  },
+  cultist: {
+    name:'Blood Cultist', unlockFloor:21, cost:7, energy:4, hp:80, dmg:15, cd:.92, range:90, sp:52, heal:13, shape:'horn', col:'#ff6384',
+    desc:'Necromantic support caster that sustains frontline squads.',
+    tiers:[
+      {title:'Blood Acolyte', role:'Healer/Ranged', skill:'Crimson Mending: Restores HP to nearby injured allies on attack.'},
+      {title:'Sanguine Archer', role:'Tri-Caster', range:96, skill:'Blood Volley: Every 5th cast fires 2 extra life-draining bolts.'},
+      {title:'Crimson High Priest', role:'Aura Support', range:94, skill:'Bloodlust Aura: Grants +20% DMG/SPD to nearby T1-T2 summons.'},
+      {title:'Vampire Lord', role:'Crimson Knight', range:28, splash:30, skill:'Sanguine Cleave: Heavy AOE slash every 4th hit + 15% vampiric heal.'},
+      {title:'Blood Monarch', role:'Apex Caster', range:96, splash:34, skill:'Domain of Monarch: Raises Thralls from corpses & pulses crimson burn.'}
+    ]
+  },
+  golem: {
+    name:'Abyssal Golem', unlockFloor:31, cost:10, energy:5, hp:310, dmg:34, cd:1.15, range:25, sp:42, splash:30, shape:'big', col:'#9aa4b8',
+    desc:'Colossal obsidian juggernaut that anchors multi-lane bridges.',
+    tiers:[
+      {title:'Stone Sentinel', role:'Tank Splash', skill:'Bulwark: High HP wall that slams grouped enemies.'},
+      {title:'Runic Bombardier', role:'Siege Artillery', range:90, splash:26, skill:'Arcane Barrage: Every 5th shot launches 2 extra siege orbs.'},
+      {title:'Obsidian Warden', role:'Aura Tank', range:28, splash:32, skill:'Iron Bastion: Nearby T1-T2 allies gain +20% DMG & SPD.'},
+      {title:'Dread Juggernaut', role:'Titan Knight', range:30, splash:38, skill:'Cataclysm Cleave: Massive slam every 4th hit + 15% soul leech.'},
+      {title:'Architect Colossus', role:'Monarch Titan', range:32, splash:44, skill:'Domain of Monarch: Spawns stone minions & scorches ground.'}
+    ]
+  },
+  drake: {
+    name:'Dragonkin Rider', unlockFloor:51, cost:11, energy:5, hp:225, dmg:40, cd:.88, range:96, sp:70, fly:true, splash:28, shape:'bat', col:'#ffb84d',
+    desc:'Apex draconic shadow extracted from S-Rank gates.',
+    tiers:[
+      {title:'Wyvern Hatchling', role:'Flying Splash', skill:'Dragon Breath: Airborne fire splash against ground & air.'},
+      {title:'Skyfire Lancer', role:'Draconic Archer', range:106, splash:28, skill:'Meteor Volley: Every 5th attack rains 2 extra dragon bolts.'},
+      {title:'Dragon Commander', role:'Sky Marshal', range:100, splash:30, skill:'Draconic Roar: Nearby T1-T2 allies gain +20% DMG & SPD.'},
+      {title:'Calamity Dragoon', role:'Dread Knight', range:34, splash:40, skill:'Hellfire Cleave: Devastating AOE slash every 4th hit + 15% leech.'},
+      {title:'Kamish Incarnate', role:'Monarch Guard', range:104, splash:44, skill:'Domain of Monarch: Raises Dragonkin & burns all foes.'}
+    ]
+  }
+};
+
+/* ============================================================================
+   2. MANHWA MONSTER BESTIARY & 6 DARK MAGE SPELLS
+   ============================================================================ */
+const MONSTERS = {
+  goblin:   {name:'Cave Goblin',      zone:0, hp:38,  dmg:8,  sp:46, r:7,  soul:1, score:15, col:'#7da85b', shape:'horn'},
+  ghoul:    {name:'Ash Ghoul',        zone:0, hp:54,  dmg:10, sp:36, r:9,  soul:1, score:20, col:'#b8434d', shape:'horn'},
+  spearman: {name:'Skeleton Spearman',zone:0, hp:68,  dmg:12, sp:32, r:9,  soul:1, score:25, col:'#dfd9c8', shape:'skel'},
+  scavenger:{name:'Tomb Scavenger',   zone:0, hp:46,  dmg:11, sp:56, r:8,  soul:1, score:22, col:'#c49a52', shape:'hound'},
+
+  imp:      {name:'Ember Imp',        zone:1, hp:50,  dmg:11, sp:58, r:7,  soul:1, score:25, col:'#f08a35', shape:'horn'},
+  hound:    {name:'Magma Hound',      zone:1, hp:82,  dmg:14, sp:62, r:10, soul:2, score:32, col:'#e2552d', shape:'hound'},
+  cinderarc:{name:'Cinder Archer',    zone:1, hp:62,  dmg:13, sp:30, r:9,  soul:2, score:30, col:'#ff9d4d', shape:'skel', range:74},
+  brute:    {name:'Obsidian Brute',   zone:1, hp:185, dmg:21, sp:22, r:13, soul:3, score:45, col:'#8c3832', shape:'big'},
+
+  vampire:  {name:'Crimson Vampire',  zone:2, hp:98,  dmg:18, sp:48, r:9,  soul:2, score:40, col:'#d42c4e', shape:'horn'},
+  shaman:   {name:'Blood Shaman',     zone:2, hp:95,  dmg:13, sp:26, r:10, soul:3, score:45, col:'#ff5d7a', shape:'horn', range:72, heal:true},
+  abom:     {name:'Flesh Abomination',zone:2, hp:235, dmg:24, sp:21, r:14, soul:3, score:55, col:'#9e3a4c', shape:'big'},
+  stalker:  {name:'Shadow Stalker',   zone:2, hp:78,  dmg:22, sp:66, r:8,  soul:2, score:48, col:'#6e499e', shape:'ghost', stealth:true},
+
+  spitter:  {name:'Venom Spitter',    zone:3, hp:88,  dmg:16, sp:29, r:9,  soul:2, score:45, col:'#a8d448', shape:'horn', range:78},
+  ratswarm: {name:'Plague Rat Swarm', zone:3, hp:54,  dmg:13, sp:70, r:7,  soul:1, score:35, col:'#7c8c58', shape:'hound'},
+  widow:    {name:'Blighted Widow',   zone:3, hp:130, dmg:19, sp:38, r:11, soul:3, score:55, col:'#589c46', shape:'bat', slowHit:true},
+  carrion:  {name:'Carrion Ogre',     zone:3, hp:290, dmg:28, sp:20, r:15, soul:4, score:68, col:'#6b823c', shape:'big'},
+
+  iceelf:   {name:'Ice Elf Assassin', zone:4, hp:108, dmg:25, sp:64, r:9,  soul:3, score:60, col:'#7ce0ff', shape:'skel'},
+  frostbear:{name:'Frost Bear',       zone:4, hp:245, dmg:27, sp:28, r:13, soul:3, score:65, col:'#b8e8ff', shape:'big'},
+  yeti:     {name:'Glacial Yeti',     zone:4, hp:345, dmg:31, sp:21, r:15, soul:4, score:75, col:'#62a8d1', shape:'big'},
+  witch:    {name:'Winter Witch',     zone:4, hp:118, dmg:21, sp:28, r:10, soul:3, score:68, col:'#a3d5ff', shape:'ghost', range:80, freezeTower:true},
+
+  specter:  {name:'Arcane Specter',   zone:5, hp:130, dmg:24, sp:40, r:10, soul:3, score:70, col:'#9d7dff', shape:'ghost', fly:true},
+  gargoyle: {name:'Void Gargoyle',    zone:5, hp:210, dmg:28, sp:36, r:12, soul:4, score:80, col:'#6c5b9e', shape:'bat', fly:true},
+
+  highorc:  {name:'High Orc Warrior', zone:6, hp:380, dmg:36, sp:24, r:14, soul:4, score:90, col:'#b84b39', shape:'big'},
+  orcsham:  {name:'High Orc Shaman',  zone:6, hp:180, dmg:26, sp:26, r:11, soul:4, score:95, col:'#e85d48', shape:'horn', range:76, heal:true},
+
+  demonnob: {name:'Demon Noble',      zone:7, hp:290, dmg:38, sp:40, r:12, soul:4, score:105,col:'#e03a52', shape:'horn'},
+  wyvern:   {name:'Hellfire Wyvern',  zone:7, hp:260, dmg:36, sp:45, r:13, soul:5, score:115,col:'#ff7733', shape:'bat', fly:true},
+
+  dragonkin:{name:'Dragonkin Berserker',zone:8,hp:470,dmg:44, sp:29, r:15, soul:5, score:130,col:'#88b5a6', shape:'big'},
+  bonedrag: {name:'Necrotic Wyvern',  zone:8, hp:345, dmg:42, sp:42, r:14, soul:5, score:140,col:'#cde0d8', shape:'bat', fly:true},
+
+  royalgrd: {name:'Architect Statue', zone:9, hp:580, dmg:52, sp:21, r:16, soul:6, score:160,col:'#d4af37', shape:'big'},
+  seraph:   {name:'Chaos Seraph',     zone:9, hp:400, dmg:48, sp:44, r:14, soul:6, score:175,col:'#ff4d6d', shape:'bat', fly:true}
+};
+
+const BOSSES = [
+  {name:'Steel-Fanged Lycan',        art:'lycan',  hp:300, dmg:22, sp:29, r:18, soul:8,  col:'#8fa3b0', skill:'dash'},
+  {name:'Cerberus, Gatekeeper',      art:'cerb',   hp:360, dmg:25, sp:26, r:19, soul:10, col:'#e84a27', skill:'burn'},
+  {name:'Blood-Red Commander Igris', art:'igris',  hp:420, dmg:28, sp:28, r:19, soul:12, col:'#d91e36', skill:'blades'},
+  {name:'Arachnid Queen',            art:'spider', hp:460, dmg:27, sp:22, r:21, soul:13, col:'#599c3b', skill:'brood'},
+  {name:'Baruka, Ice Elf Chieftain', art:'baruka', hp:500, dmg:32, sp:30, r:19, soul:15, col:'#6ce5ff', skill:'dash'},
+  {name:'Archmage Kandiaru',         art:'mage',   hp:540, dmg:35, sp:21, r:20, soul:16, col:'#9d6bff', skill:'gravity'},
+  {name:'Kargalgan, Orc Warlord',    art:'orc',    hp:640, dmg:38, sp:19, r:22, soul:18, col:'#c93b2b', skill:'gravity'},
+  {name:'Demon King Baran',          art:'baran',  hp:720, dmg:42, sp:24, r:22, soul:20, col:'#ff8c24', skill:'lightning'},
+  {name:'Kamish, Calamity Dragon',   art:'kamish', hp:860, dmg:48, sp:22, r:24, soul:24, col:'#72c2a8', fly:true, skill:'burn'},
+  {name:'The Absolute Monarch',      art:'monarch',hp:1050,dmg:58, sp:21, r:25, soul:30, col:'#ff2a55', skill:'blades'}
+];
+
+/* Zone name, rank, abyssVoid, lowerStone, upperPlatform, pathFloor, edgeTrim, accent, weather */
+const ZONES = [
+  ['Bone Crypt',      'E-Rank Gate', '#09070a','#161219','#241d28','#3d333b','#695960','#cfc6b4','dust'],
+  ['Ember Pits',      'D-Rank Gate', '#120605','#210d0b','#331512','#4d2e28','#a8381b','#ff772e','embers'],
+  ['Blood Halls',     'C-Rank Gate', '#130409','#240912','#38101d','#4f202f','#941f3a','#d92b4b','crimson'],
+  ['Plague Sewers',   'C+ Gate',     '#070e09','#0f1c13','#192b1e','#2e3f2a','#527829','#8cc63f','poison'],
+  ['Frost Abyss',     'B-Rank Gate', '#050a10','#0c1724','#152538','#283d52','#4c84ad','#b5e8ff','snow'],
+  ['Shadow Library',  'B+ Gate',     '#090612','#140e26','#21183d','#322852','#6b4ed1','#b194ff','runes'],
+  ['Iron Prison',     'A-Rank Gate', '#090a0c','#14171b','#21262c','#383d45','#747e8a','#aeb6c2','sparks'],
+  ['Demon Village',   'A+ Gate',     '#110804','#211108','#331c0e','#4f3523','#a16927','#ffae38','embers'],
+  ['Dragon Graveyard','S-Rank Gate', '#070d0d','#0f1c1c','#192b2b','#354744','#76998e','#e0ebe0','dust'],
+  ['Tyrant Throne',   'Monarch Gate','#0d0204','#1c0408','#2e0810','#450f18','#db2d1d','#ffd059','monarch']
+];
+
+const TOWER = {
+  archer:{name:'Shadow Watchtower',hp:260,dmg:12,cd:.72,range:92},
+  mage:  {name:'Obelisk of Curse', hp:210,dmg:13,cd:1.4,range:86}
+};
+
+/* 6 Manhwa Dark Mage / Necromancer Spells */
+const SPELL = {
+  wall:    {name:'Bone Wall',        unlock:1,  cost:4, cd:5.5,  tag:'Block Path',     col:'#e8e3d5'},
+  curse:   {name:'Abyss Curse',      unlock:1,  cost:5, cd:7.0,  tag:'Slow +45% DMG',  col:'#b194ff'},
+  boom:    {name:'Corpse Blast',     unlock:1,  cost:6, cd:8.0,  tag:'Detonate Dead',  col:'#ff5c77'},
+  ruler:   {name:"Ruler's Authority",unlock:15, cost:6, cd:8.5,  tag:'Gravity Knock',  col:'#68b5ff'},
+  exchange:{name:'Shadow Exchange',  unlock:30, cost:7, cd:10.0, tag:'Blink Shadows',  col:'#5dd6b0'},
+  domain:  {name:'Monarch Domain',   unlock:50, cost:9, cd:14.0, tag:'7s Aura + Arise',col:'#ffd059'}
+};
+
+const KILLS_FOR_TOWER = 14, MAX_ARMY = 32;
+const weight = (k, tier) => (tier >= 4 ? 3 : tier >= 2 ? 2 : 1) + (k === 'golem' || k === 'drake' ? 1 : 0);
+const armyCap = L => Math.min(16, 7 + Math.floor(L / 7));
+const armyUsed = () => g.units.reduce((n, u) => n + (u.temp > 0 ? 0 : weight(u.k, u.tier)), 0);
+
+/* ============================================================================
+   3. PERSISTENT SAVE & SCALING FORMULAS
+   ============================================================================ */
+function defaultSave(){
+  return {
+    level: 1,
+    necroLv: 1,
+    necroXp: 0,
+    soulsBank: 12,
+    cores: 1,
+    highScore: 0,
+    totalScore: 0,
+    units: {
+      bone: { unlocked:true, lv:1, tier:0 }
+    }
+  };
+}
+let save = defaultSave();
+try{
+  const raw = JSON.parse(localStorage.getItem('ddr-monarch-save-v2'));
+  if(raw && raw.level >= 1 && raw.units && raw.units.bone) save = {...defaultSave(), ...raw};
+}catch(e){}
+const store = ()=>{ try{ localStorage.setItem('ddr-monarch-save-v2', JSON.stringify(save)); }catch(e){} };
+
+let g, sel=null, paused=false, modalOpen=false, speed=1, testing=false;
+let simUnits = null;
+
+const activeUnits = ()=> testing && simUnits ? simUnits : save.units;
+const activeNecroLv = ()=> testing ? Math.max(1, Math.floor(g.L * 0.7)) : save.necroLv;
+
+const rand = seed => ()=>{
+  seed = seed + 0x6D2B79F5 | 0;
+  let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+
+const zoneOf = L => Math.min(9, Math.floor((L - 1) / 10));
+const slots = L => Math.min(7, 2 + Math.floor(L / 14));
+
+const threat = L => 1 + Math.min(0.35, (L - 1) * 0.025);
+const foeHpScale  = L => threat(L) * (1 + 0.092 * (L - 1)) * Math.pow(1.042, Math.floor((L - 1) / 10));
+const foeDmgScale = L => (1 + (threat(L) - 1) * 0.6) * (1 + 0.060 * (L - 1)) * Math.pow(1.030, Math.floor((L - 1) / 10));
+const soulDropBonus = L => Math.floor((L - 1) / 18);
+
+function unitStats(k, uState = activeUnits()[k]){
+  const base = LINEAGES[k];
+  const tIdx = uState ? uState.tier : 0;
+  const uLv  = uState ? uState.lv : 1;
+  const tDef = base.tiers[tIdx];
+  const tierMeta = TIERS[tIdx];
+
+  const necroMult = 1 + 0.015 * (activeNecroLv() - 1);
+  const lvMult    = 1 + 0.06 * (uLv - 1);
+  const totalMult = necroMult * lvMult * tierMeta.mult;
+
+  return {
+    name: tDef.title,
+    tier: tIdx,
+    lv: uLv,
+    hp: Math.round(base.hp * totalMult),
+    dmg: Math.round(base.dmg * totalMult),
+    cd: base.cd * (tIdx >= 2 ? 0.93 : 1),
+    range: tDef.range || base.range,
+    sp: base.sp + (tIdx >= 2 ? 8 : 0),
+    splash: tDef.splash || base.splash || 0,
+    fly: !!base.fly,
+    heal: base.heal ? Math.round(base.heal * totalMult * 0.55) : 0,
+    cost: Math.max(3, Math.round(base.cost * tierMeta.costMult)),
+    energy: Math.min(8, base.energy + tierMeta.energyAdd),
+    summonCd: tierMeta.summonCd,
+    col: tierMeta.col,
+    shape: base.shape,
+    skill: tDef.skill
+  };
+}
+
+const lvUpCost = lv => ({ souls: Math.round(10 + lv * 6 + Math.pow(lv, 1.4)), cores: lv >= 8 && lv % 3 === 0 ? 1 : 0 });
+const promoteCost = nextTier => ({ souls: nextTier * 30, cores: nextTier });
+
+/* ============================================================================
+   4. LONGER MULTI-LAYERED DUNGEON MAP ARCHITECTURE (EXTENDED WINDING PATHS)
+   ============================================================================ */
+const LAYOUT_NAMES = [
+  'Abyssal Switchback',
+  'Twin Labyrinth',
+  'Double Hourglass',
+  'Grand Crossroads',
+  'Tri-Gate Citadel'
+];
+
+function layoutForGate(L){
+  const r = rand(L * 7919);
+  if(L >= 25 && L % 5 === 0) return 4;
+  if(L >= 18) return Math.floor(r() * 4);
+  if(L >= 8) return 1 + Math.floor(r() * 2);
+  return r() < 0.35 ? 1 : 0;
+}
+
+function makePath(pts, layer=0){
+  const seg = []; let len = 0;
+  for(let i = 1; i < pts.length; i++){
+    const [a,b] = pts[i-1], [c,d] = pts[i], l = Math.hypot(c-a, d-b);
+    if(!l) continue;
+    seg.push({a,b,c,d,l,s:len}); len += l;
+  }
+  return {pts, seg, len, layer};
+}
+
+function pointOnPath(P, s){
+  if(!P) return {x: HERO.x, y: HERO.y};
+  s = Math.max(0, Math.min(P.len, s));
+  for(const q of P.seg){
+    if(s <= q.s + q.l){
+      const t = (s - q.s) / q.l;
+      return {x: q.a + (q.c - q.a)*t, y: q.b + (q.d - q.b)*t};
+    }
+  }
+  return {x: HERO.x, y: HERO.y};
+}
+
+function at(p, s){
+  return g && g.paths ? pointOnPath(g.paths[p], s) : {x: HERO.x, y: HERO.y};
+}
+
+function makeMap(L){
+  const r = rand(L * 7919);
+  const layoutId = layoutForGate(L);
+  const paths = [];
+  const bridges = [];
+
+  if(layoutId === 0){
+    const d = r() < 0.5 ? 1 : -1, x1 = 180 - d*112, x2 = 180 + d*112;
+    paths.push(makePath([[x1,34],[x1,138],[x2,138],[x2,280],[x1,280],[x1,418],[180,418],[180,HERO.y]]));
+  } else if(layoutId === 1){
+    paths.push(makePath([[62,34],[62,160],[128,240],[62,330],[62,420],[180,456],[180,HERO.y]]));
+    paths.push(makePath([[298,34],[298,160],[232,240],[298,330],[298,420],[180,456],[180,HERO.y]]));
+  } else if(layoutId === 2){
+    paths.push(makePath([[58,34],[58,120],[140,230],[58,340],[100,430],[180,456],[180,HERO.y]]));
+    paths.push(makePath([[302,34],[302,120],[220,230],[302,340],[260,430],[180,456],[180,HERO.y]]));
+  } else if(layoutId === 3){
+    paths.push(makePath([[62,34],[62,130],[298,270],[298,370],[180,450],[180,HERO.y]]));
+    paths.push(makePath([[298,34],[298,130],[62,270],[62,370],[180,450],[180,HERO.y]]));
+  } else {
+    paths.push(makePath([[48,34],[48,320],[104,430],[180,456],[180,HERO.y]]));
+    paths.push(makePath([[180,34],[180,380],[180,HERO.y]]));
+    paths.push(makePath([[312,34],[312,320],[256,430],[180,456],[180,HERO.y]]));
+  }
+
+  const tiers = [
+    {y: 0,   h: 185, level: 2},
+    {y: 185, h: 190, level: 1},
+    {y: 375, h: 185, level: 0}
+  ];
+
+  const chasms = [];
+  if(layoutId === 1 || layoutId === 2){
+    chasms.push({x: 180, y: 82, rx: 34, ry: 22});
+    chasms.push({x: 180, y: 310, rx: 36, ry: 22});
+  } else if(layoutId === 3){
+    chasms.push({x: 180, y: 270, rx: 38, ry: 20});
+  }
+
+  const deco = [];
+  for(let tries = 0; deco.length < 22 && tries < 420; tries++){
+    const x = 18 + r()*324, y = 38 + r()*420;
+    let ok = true;
+    for(const P of paths) for(const q of P.seg){
+      const vx = q.c - q.a, vy = q.d - q.b;
+      const t = Math.max(0, Math.min(1, ((x - q.a)*vx + (y - q.b)*vy)/(q.l*q.l)));
+      if(Math.hypot(q.a + vx*t - x, q.b + vy*t - y) < 44) ok = false;
+    }
+    for(const ch of chasms){
+      if(Math.hypot((x - ch.x)/ch.rx, (y - ch.y)/ch.ry) < 1.35) ok = false;
+    }
+    if(ok) deco.push({x, y, k: Math.floor(r()*4), phase: r()*6.28});
+  }
+
+  const torches = [];
+  paths.forEach(P => {
+    for(let f of [0.18, 0.42, 0.66, 0.86]){
+      const q = P.seg[Math.min(P.seg.length-1, Math.floor(f * P.seg.length))];
+      if(q){
+        const ox = q.a < 180 ? -33 : 33;
+        if(q.a + ox > 12 && q.a + ox < W - 12) torches.push({x: q.a + ox, y: q.b, p: Math.random()*6});
+      }
+    }
+  });
+
+  const spots = [];
+  const rawCandidates = [];
+  paths.forEach((P, p)=>{
+    for(const f of [0.22, 0.40, 0.58, 0.74, 0.88]){
+      rawCandidates.push({p, s: P.len * f});
+    }
+  });
+  for(const cand of rawCandidates){
+    if(spots.length >= 10) break;
+    const q = pointOnPath(paths[cand.p], cand.s);
+    if(q.y > 468) continue;
+    const tooClose = spots.some(sp => {
+      const sq = pointOnPath(paths[sp.p], sp.s);
+      return Math.hypot(sq.x - q.x, sq.y - q.y) < 56;
+    });
+    if(!tooClose) spots.push(cand);
+  }
+
+  const amb = [];
+  for(let i = 0; i < 32; i++){
+    amb.push({x: Math.random()*W, y: Math.random()*H, r: 1 + Math.random()*2, sp: 12 + Math.random()*22, ph: Math.random()*6.28});
+  }
+  return {paths, bridges, chasms, tiers, layoutName: LAYOUT_NAMES[layoutId], deco, torches, spots, amb};
+}
+
+function makeWaves(L){
+  const r = rand(L * 104729);
+  const z = zoneOf(L);
+  const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].zone <= z);
+  const currentZonePool = pool.filter(k => MONSTERS[k].zone === z);
+  const roster = [...currentZonePool];
+  while(roster.length < Math.min(4, pool.length)){
+    const pick = pool[Math.floor(r() * pool.length)];
+    if(!roster.includes(pick)) roster.push(pick);
+  }
+
+  const isElite = L % 5 === 0 && L % 10 !== 0;
+  const isRaid  = L % 10 === 0;
+  const numWaves = isElite ? 4 : 3;
+  const waves = [];
+
+  for(let w = 0; w < numWaves; w++){
+    const list = [];
+    const count = Math.min(42, Math.round((7 + Math.floor(L * 0.22) + w * 3) * (L < 4 ? 0.9 : 1.06)));
+    for(let i = 0; i < count; i++) list.push(roster[Math.floor(r() * roster.length)]);
+    const f = (L + w) % 3, hp = k => MONSTERS[k].hp, sp = k => MONSTERS[k].sp;
+    if(f === 0) list.sort((i,j)=> hp(j) - hp(i));
+    if(f === 1) list.sort((i,j)=> sp(j) - sp(i));
+    if(f === 2) list.sort().sort((i,j)=> hp(j) - hp(i)).forEach((k,i,a)=>{ if(i%3 === 2) a.splice(i-1, 0, a.pop()); });
+    if(L >= 3) for(let e = 0; e < (L >= 40 ? 2 : 1); e++){ const i = Math.floor(list.length * (0.5 + e*0.3)); list[i] = '*' + list[i]; }
+    list.name = ['Shield Wall','Hunting Pack','War Band'][f];
+    if(w === numWaves - 1){
+      if(isRaid) list.push('boss' + z);
+      else if(isElite){ list.push('boss' + Math.max(0, z - 1)); list.push('boss' + z); }
+      else list.push('boss' + Math.max(0, (z + (w % 2)) % (z + 1)));
+    }
+    waves.push(list);
+  }
+  return {waves, roster, isElite, isRaid};
+}
+
+function newLevel(L){
+  const m = makeMap(L), w = makeWaves(L);
+  const maxHp = Math.round(145 + activeNecroLv() * 13 + L * 4);
+  g = {
+    L, state:'ready', ...m, ...w,
+    wave:0, hero:maxHp, heroMax:maxHp,
+    souls: (testing ? 55 + Math.floor(L * 1.6) : save.soulsBank) + Math.floor(L / 4),
+    energy: testing ? 10 : 6,
+    mons:[], units:[], towers:[], walls:[], corpses:[], shots:[], fx:[], floats:[], telegraphs:[], domains:[],
+    unitCds:{}, spellCds:{wall:0, curse:0, boom:0, ruler:0, exchange:0, domain:0},
+    queue:[], spawn:0, herocd:0, kills:0, id:0,
+    score:0, combo:0, comboT:0, towersLost:0, startTime:0, elapsed:0, shake:0, gatePulse:0
+  };
+  sel = null; modalOpen = false; paused = false;
+  $('pause').textContent = 'Pause';
+  armyBar();
+  refreshSpellLocks();
+}
+
+function launchGate(L){
+  if(L === save.level && !testing){
+    testing = false; simUnits = null;
+    newLevel(L);
+    intro();
+    return;
+  }
+  testing = true;
+  simUnits = {};
+  const estUnitLv = Math.max(1, Math.floor(L * 0.46));
+  const estTier = TIERS.reduce((acc, t, idx)=> estUnitLv >= t.reqLv ? idx : acc, 0);
+  for(const [k, lin] of Object.entries(LINEAGES)){
+    if(lin.unlockFloor <= L) simUnits[k] = { unlocked:true, lv:estUnitLv, tier:estTier };
+  }
+  newLevel(L);
+  intro();
+}
+
+/* ============================================================================
+   5. MENUS, DIRECT LEVEL SELECTOR & ARMY EVOLUTION TREE
+   ============================================================================ */
+function panel(title, text, buttons){
+  const b = $('box');
+  b.innerHTML = '<h2></h2><p></p>';
+  b.children[0].textContent = title;
+  b.children[1].textContent = text;
+  for(const [label, fn, cls, color] of buttons){
+    const x = document.createElement('button');
+    x.textContent = label;
+    if(cls) x.className = cls;
+    if(color) x.style.borderColor = color;
+    x.onclick = fn;
+    b.appendChild(x);
+  }
+  $('over').hidden = false;
+}
+const closeModal = ()=>{ $('over').hidden = true; modalOpen = false; };
+
+function buildGatePickerWidget(initialGate, onLaunch){
+  const wrap = document.createElement('div');
+  wrap.className = 'gate-picker';
+  wrap.innerHTML = `
+    <div class="gate-picker-top">
+      <span style="font-weight:700;color:#ffd059">Select Gate (1–100)</span>
+      <span id="gpZone" style="font-size:11px;color:#cbb9ff"></span>
+    </div>
+    <input type="range" id="gpSlider" min="1" max="100" value="${initialGate}">
+    <div id="gpMeta" style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between"></div>
+    <div class="gate-presets">
+      <button type="button" data-g="1">G1</button>
+      <button type="button" data-g="15">G15</button>
+      <button type="button" data-g="30">G30</button>
+      <button type="button" data-g="50">G50</button>
+      <button type="button" data-g="100">G100</button>
+    </div>
+    <button type="button" id="gpGo" class="go" style="margin-top:2px">Enter Gate ${initialGate}</button>
+  `;
+
+  const slider = wrap.querySelector('#gpSlider');
+  const zoneLbl = wrap.querySelector('#gpZone');
+  const metaLbl = wrap.querySelector('#gpMeta');
+  const goBtn = wrap.querySelector('#gpGo');
+  const presets = [...wrap.querySelectorAll('.gate-presets button')];
+
+  const sync = val => {
+    const L = Math.max(1, Math.min(100, +val));
+    slider.value = L;
+    const z = zoneOf(L);
+    const Z = ZONES[z];
+    const lay = LAYOUT_NAMES[layoutForGate(L)];
+    const estLv = Math.max(1, Math.floor(L * 0.46));
+    const estT = TIERS.reduce((acc, t, idx)=> estLv >= t.reqLv ? idx : acc, 0);
+    const unlockedSpells = Object.values(SPELL).filter(s => L >= s.unlock).length;
+    zoneLbl.textContent = `${Z[0]} (${Z[1]})`;
+    metaLbl.innerHTML = `<span>Map: <b>${lay}</b></span><span>Spells: <b>${unlockedSpells}/6</b> · <b>T${estT+1}</b></span>`;
+    goBtn.textContent = L === save.level ? `Continue Campaign Gate ${L}` : `Play Gate ${L} (${Z[0]})`;
+    presets.forEach(b => b.classList.toggle('active', +b.dataset.g === L));
+  };
+
+  slider.oninput = e => sync(e.target.value);
+  presets.forEach(b => b.onclick = () => sync(b.dataset.g));
+  goBtn.onclick = () => onLaunch(+slider.value);
+  sync(initialGate);
+  return wrap;
+}
+
+function menu(){
+  testing = false; simUnits = null;
+  newLevel(save.level);
+  g.state = 'menu';
+  let armed = false;
+  const b = $('box');
+  const owned = Object.entries(save.units).filter(([k,u]) => u && u.unlocked);
+  b.innerHTML = `
+    <h2 class="title">Dark Dungeon<br>Reborn</h2>
+    <div class="parade">${owned.map(([k,u]) => pic(k, u.tier)).join('')}</div>
+    <div class="menu-stats">
+      <div><b>${save.necroLv}</b><span>Necromancer level</span></div>
+      <div><b>${save.level}</b><span>Current gate</span></div>
+      <div><b>${save.highScore.toLocaleString()}</b><span>Best score</span></div>
+    </div>`;
+
+  b.appendChild(buildGatePickerWidget(save.level, L => launchGate(L)));
+
+  const armyBtn = document.createElement('button');
+  armyBtn.className = 'mid';
+  armyBtn.style.borderColor = '#8b6cf0';
+  armyBtn.textContent = 'Army and evolution';
+  armyBtn.onclick = () => openArmyModal(true);
+  b.appendChild(armyBtn);
+
+  const resetBtn = document.createElement('button');
+  resetBtn.className = 'mid quiet';
+  resetBtn.textContent = 'Reset Save Data';
+  resetBtn.onclick = e => {
+    if(!armed){ armed = true; e.target.textContent = 'Tap again to wipe progress'; return; }
+    save = defaultSave(); store(); menu();
+  };
+  b.appendChild(resetBtn);
+
+  $('over').hidden = false;
+}
+
+function openGateSwitcher(){
+  if(g.state === 'play') paused = true;
+  modalOpen = true;
+  const b = $('box');
+  b.innerHTML = `
+    <h2>Jump to Gate</h2>
+    <p>Preview any Gate (1–100) with extended maps, Dark-Mage spells & auto-scaled Shadow Tiers.</p>
+  `;
+  b.appendChild(buildGatePickerWidget(g ? g.L : save.level, L => launchGate(L)));
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'mid';
+  cancelBtn.textContent = g && g.state === 'menu' ? 'Back to Menu' : 'Resume Current Gate';
+  cancelBtn.onclick = () => {
+    closeModal();
+    if(g && g.state === 'play'){ paused = false; $('pause').textContent = 'Pause'; }
+  };
+  b.appendChild(cancelBtn);
+  $('over').hidden = false;
+}
+
+function openArmyModal(fromMenu=false){
+  if(g.state === 'play') paused = true;
+  modalOpen = true;
+  const b = $('box');
+  const curSouls = g.state === 'play' || g.state === 'rest' ? g.souls : save.soulsBank;
+  b.innerHTML = `<h2>Shadow Army & Evolution</h2>
+    <div class="badge-row">
+      <span style="color:var(--soul)">Souls: <b>${curSouls}</b></span>
+      <span style="color:var(--core)">Cores: <b>${save.cores}</b></span>
+      <span style="color:#cbb9ff">Monarch Lv.<b>${activeNecroLv()}</b></span>
+    </div>
+    <div class="evo-list" id="evoList"></div>`;
+
+  const list = $('evoList');
+  const uMap = activeUnits();
+
+  for(const [k, lin] of Object.entries(LINEAGES)){
+    const u = uMap[k];
+    const card = document.createElement('div');
+    card.className = 'evo-card';
+
+    if(!u || !u.unlocked){
+      const canUnlock = !testing && save.soulsBank >= 24 && save.cores >= 1 && save.level >= lin.unlockFloor;
+      card.style.opacity = '0.75';
+      card.innerHTML = `
+        <div class="evo-top">
+          <span class="evo-title">${pic(k, 0, 'big dim')} ${lin.name}</span>
+          <span class="evo-tier" style="color:var(--muted)">Unlocks Gate ${lin.unlockFloor}</span>
+        </div>
+        <p style="text-align:left;font-size:11px">${lin.desc}</p>
+        <button ${canUnlock?'':'disabled'} id="unl_${k}" style="text-align:center">
+          Extract Essence (24 Souls + 1 Core)
+        </button>`;
+      list.appendChild(card);
+      if(canUnlock){
+        card.querySelector(`#unl_${k}`).onclick = ()=>{
+          save.soulsBank -= 24; save.cores -= 1;
+          save.units[k] = { unlocked:true, lv:1, tier:0 };
+          store(); armyBar(); openArmyModal(fromMenu);
+        };
+      }
+      continue;
+    }
+
+    const st = unitStats(k, u);
+    const tierInfo = TIERS[u.tier];
+    const nextTier = TIERS[u.tier + 1];
+    const lvCost = lvUpCost(u.lv);
+    const canLv = curSouls >= lvCost.souls && (testing || save.cores >= lvCost.cores);
+
+    let promHtml = '';
+    if(nextTier){
+      const pCost = promoteCost(u.tier + 1);
+      const meetsLv = u.lv >= nextTier.reqLv;
+      const canProm = meetsLv && curSouls >= pCost.souls && (testing || save.cores >= pCost.cores);
+      const promLabel = !meetsLv
+        ? `Promote: Req Lv.${nextTier.reqLv}`
+        : `Promote → ${nextTier.name.split(' ')[1]} (${pCost.souls}S${testing?'':`, ${pCost.cores}C`})`;
+      promHtml = `<button id="pr_${k}" ${canProm?'':'disabled'} style="border-color:${nextTier.col};color:${nextTier.col}">${promLabel}</button>`;
+    } else {
+      promHtml = `<button disabled style="border-color:var(--core);color:var(--core)">MAX MONARCH TIER</button>`;
+    }
+
+    card.style.borderColor = tierInfo.col;
+    card.innerHTML = `
+      <div class="evo-top">
+        <span class="evo-title" style="color:${tierInfo.col}">${pic(k, u.tier, 'big')} <span>${st.name}<br><small style="color:var(--muted)">Level ${u.lv}</small></span></span>
+        <span class="evo-tier" style="color:${tierInfo.col};border:1px solid ${tierInfo.col}">${tierInfo.badge}</span>
+      </div>
+      <div class="evo-stats">
+        <span>HP: <b>${st.hp}</b> · DMG: <b>${st.dmg}</b></span>
+        <span>Cost: <b>${st.cost}S / ${st.energy}E</b> (${st.summonCd}s CD)</span>
+      </div>
+      <div class="evo-line">${TIERS.map((t,n)=>`<div class="${n===u.tier?'now':n>u.tier?'later':''}" style="--tc:${t.col}">${pic(k,n)}<small>${n===u.tier?'Now':'Lv.'+t.reqLv}</small></div>`).join('')}</div>
+      <div class="evo-skill">${st.skill}</div>
+      <div class="evo-acts">
+        <button id="lv_${k}" ${canLv?'':'disabled'}>Level Up (${lvCost.souls}S${!testing && lvCost.cores?` + ${lvCost.cores}C`:''})</button>
+        ${promHtml}
+      </div>`;
+    list.appendChild(card);
+
+    if(canLv){
+      card.querySelector(`#lv_${k}`).onclick = ()=>{
+        if(g.state === 'play' || g.state === 'rest') g.souls -= lvCost.souls;
+        else save.soulsBank -= lvCost.souls;
+        if(!testing) save.cores -= lvCost.cores;
+        u.lv++;
+        if(!testing) store();
+        armyBar(); openArmyModal(fromMenu);
+      };
+    }
+    if(nextTier && u.lv >= nextTier.reqLv){
+      const pCost = promoteCost(u.tier + 1);
+      if(curSouls >= pCost.souls && (testing || save.cores >= pCost.cores)){
+        card.querySelector(`#pr_${k}`).onclick = ()=>{
+          if(g.state === 'play' || g.state === 'rest') g.souls -= pCost.souls;
+          else save.soulsBank -= pCost.souls;
+          if(!testing) save.cores -= pCost.cores;
+          u.tier++;
+          if(!testing) store();
+          armyBar(); openArmyModal(fromMenu);
+        };
+      }
+    }
+  }
+
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = fromMenu ? 'Back to Menu' : 'Resume Battle';
+  closeBtn.className = 'go';
+  closeBtn.onclick = ()=>{
+    if(fromMenu){ closeModal(); menu(); }
+    else { closeModal(); paused = false; $('pause').textContent = 'Pause'; }
+  };
+  b.appendChild(closeBtn);
+  $('over').hidden = false;
+}
+
+function intro(){
+  armyBar();
+  refreshSpellLocks();
+  const Z = ZONES[zoneOf(g.L)];
+  const tag = g.isRaid ? ' [BOSS RAID]' : g.isElite ? ' [ELITE GATE]' : '';
+  panel(
+    `Gate ${g.L}: ${Z[0]}${tag}`,
+    `${Z[1]} · Layout: ${g.layoutName} (${g.paths.length} ${g.paths.length>1?'Lanes':'Lane'})\nFoes: ${g.roster.map(k=>MONSTERS[k].name).join(', ')}.\nTowers: ${slots(g.L)} max (${KILLS_FOR_TOWER} kills each).`,
+    [
+      ['Enter Dungeon', ()=>{ closeModal(); startWave(); }, 'go'],
+      ['Shadow Army & Upgrades', ()=>openArmyModal(false), 'mid', '#8b6cf0'],
+      ['Switch Gate (1–100)', openGateSwitcher, 'mid', '#e8a94a']
+    ]
+  );
+}
+
+function startWave(){
+  g.queue = [...g.waves[g.wave]];
+  g.spawn = 0.6;
+  g.gatePulse = 1.2;
+  g.state = 'play';
+  say(`Wave ${g.wave + 1}/${g.waves.length}: ${g.waves[g.wave].name}`);
+}
+
+function calcGrade(){
+  const hpRatio = Math.max(0, g.hero / g.heroMax);
+  const survBonus = Math.round(hpRatio * 1000 * g.L);
+  const effBonus = Math.round((g.energy * 40 + Math.max(0, 140 - g.elapsed) * 4) * (1 + g.L * 0.05) - g.towersLost * 150);
+  const finalScore = Math.max(100, g.score + survBonus + Math.max(0, effBonus));
+  let grade = 'C';
+  if(hpRatio >= 0.85 && g.towersLost === 0) grade = 'S';
+  else if(hpRatio >= 0.6) grade = 'A';
+  else if(hpRatio >= 0.35) grade = 'B';
+  return { finalScore, survBonus, effBonus: Math.max(0, effBonus), grade };
+}
+
+function win(){
+  g.state = 'end'; sel = null;
+  const L = g.L;
+  const res = calcGrade();
+  const coreReward = (g.isRaid ? 2 : g.isElite ? 1 : (L % 3 === 0 ? 1 : 0));
+  const xpGain = 25 + L * 8 + (g.isRaid ? 50 : 0);
+
+  let unlockedMsg = '';
+  if(!testing){
+    save.soulsBank = g.souls;
+    save.cores += coreReward;
+    save.totalScore += res.finalScore;
+    if(res.finalScore > save.highScore) save.highScore = res.finalScore;
+    save.necroXp += xpGain;
+    while(save.necroXp >= save.necroLv * 100){
+      save.necroXp -= save.necroLv * 100;
+      save.necroLv++;
+      unlockedMsg += `\n★ Shadow Monarch leveled up to Lv.${save.necroLv}!`;
+    }
+    for(const [k, lin] of Object.entries(LINEAGES)){
+      if(!save.units[k] && L + 1 >= lin.unlockFloor){
+        save.units[k] = { unlocked:true, lv:1, tier:0 };
+        unlockedMsg += `\n★ Shadow Extracted: ${lin.name} unlocked!`;
+      }
+    }
+    for(const sp of Object.values(SPELL)){
+      if(L < sp.unlock && L + 1 >= sp.unlock){
+        unlockedMsg += `\n★ Dark Spell Unlocked: ${sp.name}!`;
+      }
+    }
+    save.level = Math.min(100, L + 1);
+    store();
+  }
+
+  const gradeCol = {S:'#ffd059', A:'#5dd6b0', B:'#68b5ff', C:'#b09fab'}[res.grade];
+  const b = $('box');
+  b.innerHTML = `
+    <h2>Gate ${L} Cleared</h2>
+    <div class="grade-big" style="color:${gradeCol}">Rank ${res.grade}</div>
+    <p>Score: <b>${res.finalScore.toLocaleString()}</b> (Survival +${res.survBonus})<br>
+    Rewards: <span style="color:var(--soul)">${g.souls} Souls</span> · <span style="color:var(--core)">+${coreReward} Cores</span> · +${xpGain} XP${unlockedMsg.replace(/\n/g,'<br>')}</p>`;
+
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'go';
+  if(L >= 100){
+    nextBtn.textContent = '100 Gates Conquered! Return to Menu';
+    nextBtn.onclick = menu;
+  } else {
+    nextBtn.textContent = `Proceed to Gate ${L + 1}`;
+    nextBtn.onclick = ()=>{ launchGate(L + 1); };
+  }
+  b.appendChild(nextBtn);
+
+  const armyBtn = document.createElement('button');
+  armyBtn.className = 'mid';
+  armyBtn.style.borderColor = '#8b6cf0';
+  armyBtn.textContent = 'Evolve Shadow Army';
+  armyBtn.onclick = ()=>openArmyModal(false);
+  b.appendChild(armyBtn);
+
+  const menuBtn = document.createElement('button');
+  menuBtn.className = 'mid';
+  menuBtn.textContent = 'Main Menu';
+  menuBtn.onclick = menu;
+  b.appendChild(menuBtn);
+
+  $('over').hidden = false;
+}
+
+function lose(){
+  g.hero = 0; g.state = 'end'; sel = null;
+  if(!testing){ save.soulsBank = Math.max(save.soulsBank, Math.floor(g.souls * 0.5)); store(); }
+  panel(
+    'Your Necromancer Fell',
+    `The Shadow Monarch perished at Gate ${g.L}.\nRetained ${Math.floor(g.souls * 0.5)} Souls to strengthen your shadows.`,
+    [
+      [`Retry Gate ${g.L}`, ()=>{ launchGate(g.L); }, 'go'],
+      ['Shadow Army & Upgrades', ()=>openArmyModal(false), 'mid', '#8b6cf0'],
+      ['Main Menu', menu, 'mid']
+    ]
+  );
+}
+
+/* ============================================================================
+   6. SUMMONING, SKILLS, TOWERS & 6 DARK-MAGE SPELLS
+   ============================================================================ */
+function addFloat(x, y, text, col='#fff', size=11){
+  if(g.floats.length > 35) g.floats.shift();
+  g.floats.push({x, y, text, col, size, t:0.85, vy:-22});
+}
+
+function addParticles(x, y, col, count=8, spd=55){
+  for(let i = 0; i < count; i++){
+    const a = Math.random() * 6.283, v = (0.35 + Math.random()*0.65) * spd;
+    g.fx.push({type:'part', x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, r:1.5+Math.random()*2, t:0.35+Math.random()*0.25, maxT:0.6, col});
+  }
+}
+
+function summon(k, free=false, customP=null, customS=null){
+  if(g.state !== 'play' || paused || modalOpen) return;
+  const st = unitStats(k);
+  if(!free){
+    if((g.unitCds[k] || 0) > 0) return say(`${st.name} recharging (${g.unitCds[k].toFixed(1)}s)...`);
+    if(armyUsed() + weight(k, st.tier) > armyCap(g.L)) return say(`Army full (${armyUsed()}/${armyCap(g.L)}). ${st.name} takes ${weight(k, st.tier)}.`);
+    if(g.souls < st.cost) return say(`Need ${st.cost} Souls! Slay enemies.`);
+    if(g.energy < st.energy) return say(`Need ${st.energy} Mana Energy!`);
+    g.souls -= st.cost;
+    g.energy -= st.energy;
+    g.unitCds[k] = st.summonCd;
+  }
+
+  if(free && g.units.filter(u => u.temp > 0).length >= 3) return;
+
+  let p = customP !== null ? customP : 0;
+  if(customP === null){
+    let lead = -1;
+    for(const m of g.mons){
+      const f = m.s / g.paths[m.p].len;
+      if(f > lead){ lead = f; p = m.p; }
+    }
+  }
+  const sPos = customS !== null ? customS : g.paths[p].len - 28 - Math.random()*14;
+  const q = at(p, sPos);
+  addParticles(q.x, q.y, st.col, 10, 45);
+
+  const shield = st.tier >= 2 ? Math.round(st.hp * 0.2) : 0;
+
+  g.units.push({
+    k, tier:st.tier, p, s:sPos,
+    hp:st.hp, max:st.hp, shield,
+    dmg:st.dmg, cd:0.2, swing:0, atkCount:0, skillCd:4.5,
+    id:g.id++, temp:free ? 12 : 0
+  });
+}
+
+function foe(k, p, s){
+  const elite = k[0] === '*'; if(elite) k = k.slice(1);
+  const boss = k.startsWith('boss');
+  const src = boss ? BOSSES[+k.slice(4)] : MONSTERS[k];
+  const b = {...src, sp: src.sp*0.82, r: boss ? Math.round(14 + src.r*0.75) : src.r <= 8 ? 12 : src.r <= 11 ? 15 : 20};
+  const L = g.L;
+  const hp = Math.round(b.hp * foeHpScale(L) * (boss ? (2.8 + g.wave * 0.7) : 1));
+  const dmg = Math.round(b.dmg * foeDmgScale(L) * (boss ? 1.3 : 1));
+  if(elite){ b.r = Math.round(b.r*1.25); b.soul += 2; }
+  const E = elite ? 2.2 : 1;
+  return {
+    elite, age:0, atk:0, flash:0, cast:0, dash:0, abil:3 + Math.random()*3,
+    k, p, s, b, boss, hp:hp*E, max:hp*E, dmg:Math.round(dmg*(elite ? 1.3 : 1)),
+    fly:!!b.fly, stealth:!!b.stealth,
+    cd:0.4, curse:0, slow:0,
+    skillTimer: 3.5, skillIdx: 0, phase2: false,
+    bob: Math.random()*6.28,
+    lane: boss ? 0 : (Math.random()-0.5)*20
+  };
+}
+
+function hurt(m, d, isCrit=false){
+  if(m.hp <= 0) return;
+  const mult = m.curse > 0 ? 1.45 : 1;
+  const finalD = Math.max(1, Math.round(d * mult));
+  m.hp -= finalD;
+  m.stealth = false;
+
+  const q = at(m.p, m.s);
+  if(isCrit || m.boss) addFloat(q.x + (Math.random()-0.5)*12, q.y - 14, (isCrit?'!':'') + finalD, isCrit ? '#ffd059' : '#ff9c8a', isCrit ? 12 : 10);
+
+  if(m.hp <= 0 && m.b.shape === 'skel' && !m.boss && !m.rose && g.L >= 3){
+    m.rose = true; m.hp = m.seen = m.max*0.35; m.age = 0; addFloat(q.x, q.y - 22, 'REASSEMBLE', '#e8e2cc', 10); return;
+  }
+  if(m.hp <= 0){
+    g.combo++; g.comboT = 3.2;
+    const fever = Math.min(2.5, 1 + Math.floor(g.combo / 6) * 0.25);
+    const soulGain = Math.max(1, Math.round((m.b.soul + soulDropBonus(g.L)) * (fever >= 2 ? 1.2 : 1)));
+    g.souls += soulGain;
+    g.kills++;
+    g.score += Math.round((m.b.score || 100) * (1 + g.L * 0.08) * fever);
+    addParticles(q.x, q.y, m.b.col, m.boss ? 24 : 9, m.boss ? 85 : 50);
+    if(m.boss){ g.shake = 0.35; addFloat(q.x, q.y - 20, `+${soulGain} SOULS`, '#5dd6b0', 13); }
+    if(!m.fly) g.corpses.push({x:q.x, y:q.y, t:12});
+  }
+}
+
+const nearMons = (x, y, r, fn)=>{
+  for(const m of g.mons){
+    if(m.hp <= 0) continue;
+    const q = at(m.p, m.s);
+    if(Math.hypot(q.x - x, q.y - y) <= r + m.b.r) fn(m, q);
+  }
+};
+const flash = (x, y, r, t, c)=> g.fx.push({type:'ring', x, y, r, t, maxT:t, c});
+
+function closestPathPoint(x, y, maxDist=48){
+  let best = {d: maxDist};
+  g.paths.forEach((P, p)=>{
+    for(let s = 20; s < P.len - 30; s += 4){
+      const q = at(p, s), d = Math.hypot(q.x - x, q.y - y);
+      if(d < best.d) best = {d, p, s, q};
+    }
+  });
+  return best.p !== undefined ? best : null;
+}
+
+function buildMenu(i){
+  const s = g.spots[i];
+  if(g.towers.length >= slots(g.L)) return say(`Tower limit (${slots(g.L)}) reached.`);
+  if(g.kills < KILLS_FOR_TOWER) return say(`Need ${KILLS_FOR_TOWER} kills (${g.kills}/${KILLS_FOR_TOWER}).`);
+  modalOpen = true;
+  panel(
+    'Raise Shadow Tower',
+    `Blocks enemy path and attacks automatically. Costs ${KILLS_FOR_TOWER} Kills.`,
+    [
+      ...Object.entries(TOWER).map(([k, t])=>[
+        `${t.name} (${k === 'mage' ? 'AOE curse + slow' : 'rapid anti-air arrows'})`,
+        ()=>{
+          g.kills -= KILLS_FOR_TOWER;
+          const max = Math.round(t.hp * (1 + 0.075 * g.L) * (1 + 0.035 * activeNecroLv()));
+          g.towers.push({k, i, p:s.p, s:s.s, hp:max, max, cd:0, frozen:0});
+          closeModal();
+        }
+      ]),
+      ['Cancel', closeModal, 'mid']
+    ]
+  );
+}
+
+function cast(x, y){
+  if(g.state !== 'play' || paused || modalOpen) return;
+  if(!sel){
+
+    return;
+  }
+  const sp = SPELL[sel];
+  if(g.L < sp.unlock) return say(`${sp.name} unlocks at Gate ${sp.unlock}!`);
+  if((g.spellCds[sel] || 0) > 0) return say(`${sp.name} on cooldown (${g.spellCds[sel].toFixed(1)}s)`);
+  if(g.energy < sp.cost) return say(`Need ${sp.cost} Mana Energy!`);
+
+  if(sel === 'wall'){
+    const hitP = closestPathPoint(x, y, 38);
+    if(!hitP) return say('Tap directly on a dungeon path.');
+    const max = Math.round(240 * (1 + 0.085 * g.L));
+    g.walls.push({p:hitP.p, s:hitP.s, hp:max, max, t:9.0});
+    addParticles(hitP.q.x, hitP.q.y, '#e6dfc8', 10, 40);
+
+  } else if(sel === 'curse'){
+    nearMons(x, y, 64, m => { m.curse = 6.0; m.slow = 6.0; });
+    flash(x, y, 64, 0.55, '139,108,240');
+    addParticles(x, y, '#9c88ff', 14, 55);
+
+  } else if(sel === 'boom'){
+    const bodies = g.corpses.filter(c => Math.hypot(c.x - x, c.y - y) < 66);
+    if(!bodies.length) return say('No corpses there! Slay monsters first.');
+    g.corpses = g.corpses.filter(c => !bodies.includes(c));
+    const dmg = Math.round((46 + 30 * Math.min(bodies.length, 5)) * (1 + 0.085 * g.L));
+    nearMons(x, y, 66, m => hurt(m, dmg, true));
+    flash(x, y, 66, 0.5, '235,75,95');
+    addParticles(x, y, '#ff5c77', 22, 85);
+    g.shake = 0.25;
+
+  } else if(sel === 'ruler'){
+    // Ruler's Authority: Telekinetic gravity slam + heavy knockback + stun slow
+    const dmg = Math.round((52 + activeNecroLv() * 4.5) * (1 + 0.075 * g.L));
+    let hitAny = false;
+    nearMons(x, y, 68, m => {
+      hitAny = true;
+      hurt(m, dmg, true);
+      m.slow = Math.max(m.slow, 2.8);
+      if(!m.boss) m.s = Math.max(10, m.s - 58);
+      else m.s = Math.max(10, m.s - 24);
+    });
+    flash(x, y, 68, 0.5, '104,181,255');
+    addParticles(x, y, '#68b5ff', 22, 75);
+    addFloat(x, y - 16, hitAny ? "RULER'S AUTHORITY!" : 'GRAVITY SLAM', '#68b5ff', 11);
+    g.shake = 0.28;
+
+  } else if(sel === 'exchange'){
+    // Shadow Exchange: Blink up to 4 active shadows onto target path point + AOE arrival blast
+    const hitP = closestPathPoint(x, y, 52);
+    if(!hitP) return say('Tap on a dungeon path to teleport shadows.');
+    if(!g.units.length) return say('Summon at least 1 Shadow first to exchange!');
+    const moved = g.units.slice(0, 4);
+    moved.forEach((u, idx) => {
+      const oldQ = at(u.p, u.s);
+      addParticles(oldQ.x, oldQ.y, '#5dd6b0', 8, 45);
+      u.p = hitP.p;
+      u.s = Math.max(24, Math.min(g.paths[hitP.p].len - 24, hitP.s + (idx - 1.5) * 10));
+      u.hp = Math.min(u.max, u.hp + u.max * 0.25);
+    });
+    const blastDmg = Math.round((36 + activeNecroLv() * 3.5) * (1 + 0.07 * g.L));
+    nearMons(hitP.q.x, hitP.q.y, 58, m => hurt(m, blastDmg, true));
+    flash(hitP.q.x, hitP.q.y, 58, 0.45, '93,214,176');
+    addParticles(hitP.q.x, hitP.q.y, '#5dd6b0', 20, 70);
+    addFloat(hitP.q.x, hitP.q.y - 18, `SHADOW EXCHANGE (${moved.length})`, '#5dd6b0', 11);
+
+  } else if(sel === 'domain'){
+    // Domain of the Monarch: 7s Sovereign zone — DOT burn, +35% ally buff, auto-ARISE from corpses
+    g.domains.push({ x, y, r: 84, t: 7.0, maxT: 7.0, tick: 0.5 });
+    flash(x, y, 84, 0.65, '255,208,89');
+    addParticles(x, y, '#ffd059', 26, 85);
+    addFloat(x, y - 20, 'DOMAIN OF THE MONARCH', '#ffd059', 12);
+    g.shake = 0.3;
+  }
+
+  g.energy -= sp.cost;
+  g.spellCds[sel] = sp.cd;
+  sel = null;
+  say('');
+}
+
+/* ============================================================================
+   7. SIMULATION TICK
+   ============================================================================ */
+function triggerBossSkill(m){
+  const q = at(m.p, m.s);
+  const dmg = m.dmg * (m.phase2 ? 1.35 : 1.0);
+  m.skillIdx = (m.skillIdx + 1) % 3;
+
+  if(m.skillIdx === 0){
+    g.telegraphs.push({
+      type:'circle', x:q.x, y:q.y, r:68, t:1.3, maxT:1.3, col:'255,65,85',
+      exec: ()=>{
+        flash(q.x, q.y, 72, 0.45, '255,80,50');
+        addParticles(q.x, q.y, m.b.col, 18, 80);
+        g.shake = 0.25;
+        for(const u of g.units){
+          const o = at(u.p, u.s);
+          if(Math.hypot(o.x - q.x, o.y - q.y) <= 72){
+            damageUnit(u, dmg * 1.15);
+            u.s = Math.min(g.paths[u.p].len - 20, u.s + 22);
+          }
+        }
+      }
+    });
+  } else if(m.skillIdx === 1){
+    let tx = HERO.x, ty = HERO.y - 12;
+    const targetUnit = g.units.find(u => unitStats(u.k).range > 50) || g.towers[0];
+    if(targetUnit){
+      const tq = at(targetUnit.p, targetUnit.s);
+      tx = tq.x; ty = tq.y;
+    }
+    g.telegraphs.push({
+      type:'line', x1:q.x, y1:q.y, x2:tx, y2:ty, w:16, t:1.35, maxT:1.35, col:'255,45,95',
+      exec: ()=>{
+        g.fx.push({type:'beam', x1:q.x, y1:q.y, x2:tx, y2:ty, t:0.35, maxT:0.35, col:'#ff3b6b'});
+        addParticles(tx, ty, '#ff3b6b', 14, 65);
+        for(const u of g.units){
+          const o = at(u.p, u.s);
+          if(Math.hypot(o.x - tx, o.y - ty) < 26) damageUnit(u, dmg);
+        }
+        for(const tw of g.towers){
+          const o = at(tw.p, tw.s);
+          if(Math.hypot(o.x - tx, o.y - ty) < 26) tw.hp -= dmg * 1.2;
+        }
+        if(Math.hypot(HERO.x - tx, HERO.y - ty) < 34) g.hero -= dmg * 0.75;
+      }
+    });
+  } else {
+    if(m.b.skill === 'brood'){
+      for(let i = 0; i < 2; i++) g.mons.push(foe('ratswarm', m.p, Math.max(0, m.s - 12 - i*12)));
+      flash(q.x, q.y, 40, 0.35, '120,220,90');
+    } else if(m.b.skill === 'dash'){
+      m.s = Math.min(g.paths[m.p].len - 35, m.s + 65);
+      addParticles(q.x, q.y, '#6ce5ff', 14, 70);
+    } else if(m.b.skill === 'gravity'){
+      for(const u of g.units) u.cd += 1.1;
+      flash(q.x, q.y, 90, 0.5, '160,100,255');
+    } else {
+      g.telegraphs.push({
+        type:'circle', x:q.x, y:q.y + 45, r:56, t:1.2, maxT:1.2, col:'255,165,40',
+        exec: ()=>{
+          flash(q.x, q.y + 45, 60, 0.4, '255,165,40');
+          for(const u of g.units){
+            const o = at(u.p, u.s);
+            if(Math.hypot(o.x - q.x, o.y - (q.y + 45)) <= 60) damageUnit(u, dmg * 1.25);
+          }
+        }
+      });
+    }
+  }
+}
+
+function damageUnit(u, amt){
+  if(u.shield > 0){
+    const abs = Math.min(u.shield, amt);
+    u.shield -= abs;
+    amt -= abs;
+  }
+  u.hp -= amt;
+}
+
+function monsterSkill(m, dt){
+  const sh = m.b.shape, q = at(m.p, m.s);
+  if(sh === 'horn' && !m.b.heal && !m.b.range && !m.frenzy && m.hp < m.max*0.45){
+    m.frenzy = true; addFloat(q.x, q.y - 22, 'FRENZY', '#ff5c5c', 10);
+  }
+  if((m.abil -= dt) > 0) return;
+  m.abil = 6 + Math.random()*2;
+  const say2 = (t,c) => addFloat(q.x, q.y - 24, t, c, 10);
+  if(sh === 'hound' || sh === 'bat'){ m.dash = 0.5; say2(sh === 'bat' ? 'DIVE' : 'POUNCE', '#ffd059'); }
+  else if(sh === 'ghost' && !m.b.range){ m.from = m.s; m.s = Math.min(g.paths[m.p].len - 40, m.s + 36); m.cast = 0.4; say2('PHASE', '#c9a8ff'); }
+  else if(sh === 'big'){
+    const near = g.units.filter(u => { const o = at(u.p, u.s); return Math.hypot(o.x - q.x, o.y - q.y) < 46; });
+    if(!near.length){ m.abil = 1; return; }
+    near.forEach(u => damageUnit(u, m.dmg*0.6));
+    m.cast = 0.6; g.shake = 0.18; flash(q.x, q.y, 46, 0.35, '255,160,70'); say2('GROUND SLAM', '#ffb060');
+  }
+}
+
+function step(dt){
+  if(g.state !== 'play') return;
+  g.elapsed += dt;
+  if(g.shake > 0) g.shake = Math.max(0, g.shake - dt);
+  if(g.gatePulse > 0) g.gatePulse = Math.max(0, g.gatePulse - dt);
+  if(g.comboT > 0){ g.comboT -= dt; if(g.comboT <= 0) g.combo = 0; }
+
+  for(const k in g.unitCds){
+    if(g.unitCds[k] > 0){
+      g.unitCds[k] = Math.max(0, g.unitCds[k] - dt);
+      if(g.unitCds[k] === 0 && armyBtn[k]) pulseReady(armyBtn[k]);
+    }
+  }
+  for(const k in g.spellCds){
+    if(g.spellCds[k] > 0){
+      g.spellCds[k] = Math.max(0, g.spellCds[k] - dt);
+      if(g.spellCds[k] === 0 && spellBtn[k]) pulseReady(spellBtn[k]);
+    }
+  }
+
+  const L = g.L;
+  g.energy = Math.min(10, g.energy + (0.95 + activeNecroLv() * 0.015) * dt);
+
+  // Relaxed spawn cadence so players can deploy shadows and react even on Gates 50-100
+  g.spawn -= dt;
+  if(g.spawn <= 0 && g.queue.length){
+    const k = g.queue.shift();
+    const lane = g.id++ % g.paths.length;
+    g.mons.push(foe(k, lane, 0));
+    g.spawn = Math.max(0.55, 1.15 - L * 0.0055);
+    if(g.queue.length === 1) g.spawn = 2.2;
+    if(k.startsWith('boss')){
+      g.gatePulse = 1.5;
+      say(`BOSS APPEARS: ${BOSSES[+k.slice(4)].name}!`);
+    }
+  }
+
+  // Active Monarch Domains (burns enemies + auto-raises corpses)
+  for(const dom of g.domains){
+    dom.t -= dt;
+    dom.tick -= dt;
+    if(dom.tick <= 0){
+      dom.tick = 0.8;
+      const dot = Math.round((16 + activeNecroLv() * 1.8) * (1 + 0.06 * L));
+      nearMons(dom.x, dom.y, dom.r, m => {
+        m.curse = Math.max(m.curse, 1.2);
+        hurt(m, dot);
+      });
+      const cIdx = g.corpses.findIndex(c => Math.hypot(c.x - dom.x, c.y - dom.y) <= dom.r);
+      if(cIdx >= 0 && g.units.length < MAX_ARMY){
+        const corpse = g.corpses.splice(cIdx, 1)[0];
+        const nearP = closestPathPoint(corpse.x, corpse.y, 70);
+        if(nearP){
+          summon('bone', true, nearP.p, nearP.s);
+          addFloat(corpse.x, corpse.y - 12, 'ARISE!', '#ffd059', 10);
+        }
+      }
+    }
+  }
+  g.domains = g.domains.filter(dom => dom.t > 0);
+
+  for(const tg of g.telegraphs){
+    tg.t -= dt;
+    if(tg.t <= 0 && !tg.done){ tg.done = true; tg.exec(); }
+  }
+  g.telegraphs = g.telegraphs.filter(tg => !tg.done);
+
+  for(const m of g.mons){
+    if(m.hp <= 0) continue;
+    const P = g.paths[m.p];
+    m.curse = Math.max(0, m.curse - dt);
+    m.slow  = Math.max(0, m.slow - dt);
+    m.cd   -= dt;
+    m.bob  += dt * 8;
+    m.age += dt; m.atk = Math.max(0, m.atk - dt); m.cast = Math.max(0, m.cast - dt);
+    m.dash = Math.max(0, m.dash - dt); m.flash = Math.max(0, m.flash - dt);
+    if(m.hp < (m.seen ?? m.hp) - 0.5) m.flash = 0.14;
+    m.seen = m.hp;
+    if(!m.boss && L >= 3) monsterSkill(m, dt);
+
+    if(m.boss){
+      if(!m.phase2 && m.hp < m.max * 0.5){
+        m.phase2 = true;
+        g.shake = 0.3;
+        flash(at(m.p, m.s).x, at(m.p, m.s).y, 65, 0.5, '255,40,70');
+        say(`${m.b.name} ENRAGED!`);
+      }
+      m.skillTimer -= dt;
+      if(m.skillTimer <= 0){
+        m.skillTimer = m.phase2 ? 3.5 : 4.8;
+        { m.cast = 0.9; const q = at(m.p, m.s); addFloat(q.x, q.y - 40, ({dash:'BLINK RUSH',burn:'HELLFIRE',blades:'BLADE STORM',brood:'BROOD CALL',gravity:'GRAVITY CRUSH',lightning:'JUDGEMENT'})[m.b.skill] || '', '#ff8fa3', 13); triggerBossSkill(m); }
+      }
+    } else if(m.b.heal){
+      m.skillTimer -= dt;
+      if(m.skillTimer <= 0){
+        m.skillTimer = 4.5;
+        const q = at(m.p, m.s);
+        nearMons(q.x, q.y, 58, o => { o.hp = Math.min(o.max, o.hp + o.max * 0.14); });
+        flash(q.x, q.y, 58, 0.35, '255,93,122');
+      }
+    }
+
+    let v = m.b.sp * (m.slow > 0 ? 0.5 : 1) * (m.phase2 ? 1.2 : 1);
+    const reach = m.b.range || m.b.r + 12;
+    const hit = o => o.p === m.p && o.hp > 0 && o.s - m.s > -8 && o.s - m.s < reach;
+
+    if(m.dash > 0) v *= 2.6;
+    if(m.frenzy) v *= 1.35;
+
+    const block = (m.fly || m.stealth) ? null :
+      g.walls.find(hit) ||
+      g.towers.find(hit) ||
+      g.units.find(u => !unitStats(u.k).fly && unitStats(u.k).range <= 50 && hit(u));
+
+    if(block){
+      if(m.cd <= 0){
+        m.cd = m.frenzy ? 0.55 : 0.82; m.atk = 0.22;
+        if(block.id !== undefined) damageUnit(block, m.dmg);
+        else block.hp -= m.dmg;
+
+        if(m.b.freezeTower && block.frozen !== undefined) block.frozen = 2.5;
+        if(m.b.slowHit && block.id !== undefined) block.cd += 0.6;
+        if(m.b.range){
+          const q = at(m.p, m.s), o = at(block.p, block.s);
+          g.shots.push({x:q.x, y:q.y-6, tx:o.x, ty:o.y, d:0, c:m.b.col, dummy:true});
+        }
+      }
+    } else if(m.s < P.len - (m.b.range ? 58 : 20)){
+      m.s += v * dt;
+    } else if(m.cd <= 0){
+      m.cd = 1.05; m.atk = 0.22;
+      g.hero -= m.dmg * 0.7;
+      g.shake = 0.15;
+      flash(HERO.x, HERO.y - 12, 28, 0.25, '255,60,70');
+    }
+  }
+
+  const fronts = g.paths.map((P, p)=>{
+    const a = g.units.filter(u => u.p === p && unitStats(u.k).range <= 50 && u.hp > 0).map(u => u.s);
+    return a.length ? Math.min(...a) : P.len * 0.45;
+  });
+
+  for(const u of g.units){
+    if(u.hp <= 0) continue;
+    if(u.temp > 0){ u.temp -= dt; if(u.temp <= 0){ u.hp = 0; continue; } }
+
+    const st = unitStats(u.k);
+    const P = g.paths[u.p];
+    const ranged = st.range > 50;
+    const q = at(u.p, u.s);
+    u.cd -= dt;
+    u.swing = Math.max(0, u.swing - dt);
+    u.skillCd -= dt;
+
+    let auraMult = 1;
+    let packMult = 1;
+    for(const allyU of g.units){
+      if(allyU === u || allyU.hp <= 0) continue;
+      const aq = at(allyU.p, allyU.s);
+      const dist = Math.hypot(aq.x - q.x, aq.y - q.y);
+      if(dist < 52 && allyU.tier >= 2 && u.tier <= 1) auraMult = 1.20;
+      if(dist < 30 && u.tier === 0 && allyU.tier === 0) packMult = Math.min(1.24, packMult + 0.08);
+    }
+    for(const dom of g.domains){
+      if(Math.hypot(dom.x - q.x, dom.y - q.y) <= dom.r) auraMult = Math.max(auraMult, 1.35);
+    }
+
+    if(u.tier >= 4 && u.skillCd <= 0){
+      u.skillCd = 8.0;
+      flash(q.x, q.y, 52, 0.4, '#ff5c77');
+      nearMons(q.x, q.y, 52, m => hurt(m, st.dmg * 0.75));
+      const nearbyCorpse = g.corpses.findIndex(c => Math.hypot(c.x - q.x, c.y - q.y) < 70);
+      if(nearbyCorpse >= 0 && g.units.length < MAX_ARMY){
+        g.corpses.splice(nearbyCorpse, 1);
+        summon('bone', true, u.p, u.s);
+      }
+    }
+
+    let target = null, best = 1e9, hasFoeOnMyPath = false;
+    for(const m of g.mons){
+      if(m.hp <= 0) continue;
+      if(m.p === u.p) hasFoeOnMyPath = true;
+      if(m.fly && !ranged && !st.fly) continue;
+      const o = at(m.p, m.s);
+      const d = ranged ? Math.hypot(o.x - q.x, o.y - q.y) : (m.p === u.p ? Math.abs(u.s - m.s) - m.b.r : 1e9);
+      if(d < best){ best = d; target = m; }
+    }
+
+    if(!hasFoeOnMyPath && g.mons.length && g.paths.length > 1 && !(target && best <= st.range)){
+      u.s += st.sp * auraMult * dt;
+      if(u.s >= P.len - 22){
+        let bestLane = (u.p + 1) % g.paths.length, maxF = -1;
+        for(const m of g.mons){
+          const f = m.s / g.paths[m.p].len;
+          if(f > maxF){ maxF = f; bestLane = m.p; }
+        }
+        u.p = bestLane;
+        u.s = g.paths[u.p].len - 22;
+      }
+      continue;
+    }
+
+    const inRange = target && best <= st.range;
+    if(inRange && u.cd <= 0){
+      u.cd = st.cd / (packMult * (auraMult > 1.2 ? 1.15 : 1));
+      u.atkCount++;
+      const o = at(target.p, target.s);
+      const finalDmg = st.dmg * auraMult;
+
+      if(ranged){
+        if(u.tier >= 1 && u.atkCount % 5 === 0){
+          g.shots.push({x:q.x, y:q.y-6, m:target, d:finalDmg * 1.15, c:'#5dd6b0', crit:true});
+          let extra = 0;
+          nearMons(o.x, o.y, 36, m => {
+            if(m !== target && extra < 2){
+              extra++;
+              g.shots.push({x:q.x, y:q.y-6, m, d:finalDmg * 0.65, c:'#68b5ff'});
+            }
+          });
+        } else {
+          g.shots.push({x:q.x, y:q.y-6, m:target, d:finalDmg, c:st.col});
+        }
+      } else {
+        u.swing = 0.2; u.tx = o.x; u.ty = o.y;
+        const isCleave = u.tier >= 3 && u.atkCount % 4 === 0;
+        const rad = isCleave ? Math.max(32, st.splash) : st.splash;
+        if(rad > 0){
+          nearMons(o.x, o.y, rad, m => { if(!m.fly || st.fly) hurt(m, finalDmg * (isCleave ? 1.25 : 1), isCleave); });
+          flash(o.x, o.y, rad, 0.22, isCleave ? '213,122,255' : '224,160,60');
+          if(isCleave){
+            u.hp = Math.min(u.max, u.hp + finalDmg * 0.15);
+            addFloat(q.x, q.y - 18, '+' + Math.round(finalDmg * 0.15), '#5dd6b0', 10);
+          }
+        } else {
+          hurt(target, finalDmg);
+        }
+      }
+
+      if(st.heal){
+        for(const a of g.units){
+          const z = at(a.p, a.s);
+          if(Math.hypot(z.x - q.x, z.y - q.y) < 70 && a.hp < a.max){
+            a.hp = Math.min(a.max, a.hp + st.heal);
+            g.fx.push({type:'beam', x1:q.x, y1:q.y-4, x2:z.x, y2:z.y-4, t:0.2, maxT:0.2, col:'#ff6384'});
+          }
+        }
+      }
+    }
+
+    const follow = target && target.p === u.p;
+    let goal = ranged
+      ? Math.max(fronts[u.p] + 42 + (u.id % 4)*10, follow ? target.s + 58 : 0)
+      : (follow ? target.s + target.b.r + 3 : P.len * 0.45 + (u.id % 6)*11);
+    goal = Math.max(34, Math.min(goal, P.len - 26));
+    const d = goal - u.s;
+    if(!(inRange && !ranged) && Math.abs(d) > 2){
+      u.s += Math.sign(d) * Math.min(Math.abs(d), st.sp * auraMult * dt);
+    }
+  }
+
+  for(const w of g.towers){
+    if(w.hp <= 0) continue;
+    if(w.frozen > 0){ w.frozen -= dt; continue; }
+    const t = TOWER[w.k], q = at(w.p, w.s);
+    w.cd -= dt;
+    if(w.cd > 0) continue;
+    let target = null, lead = -1;
+    for(const m of g.mons){
+      if(m.hp <= 0) continue;
+      const o = at(m.p, m.s), f = m.s / g.paths[m.p].len;
+      if(f > lead && Math.hypot(o.x - q.x, o.y - q.y) < t.range){ lead = f; target = m; }
+    }
+    if(target){
+      w.cd = t.cd;
+      const d = t.dmg * (1 + 0.08 * g.L) * (1 + 0.035 * activeNecroLv());
+      g.shots.push({x:q.x, y:q.y-26, m:target, d, splash:w.k==='mage', c:w.k==='mage'?'#b79bff':'#f1e7c6'});
+    }
+  }
+
+  g.herocd -= dt;
+  if(g.herocd <= 0){
+    let target = null, best = -1;
+    for(const m of g.mons){
+      if(m.hp <= 0) continue;
+      const q = at(m.p, m.s), f = m.s / g.paths[m.p].len;
+      if(Math.hypot(q.x - HERO.x, q.y - HERO.y) < 135 && f > best){ best = f; target = m; }
+    }
+    if(target){
+      g.herocd = 0.78;
+      const d = 15 * (1 + 0.08 * g.L) * (1 + 0.045 * activeNecroLv());
+      g.shots.push({x:HERO.x, y:HERO.y-28, m:target, d, c:'#a58cff'});
+    }
+  }
+
+  for(const s of g.shots){
+    const tx = s.dummy ? s.tx : at(s.m.p, s.m.s).x;
+    const ty = s.dummy ? s.ty : at(s.m.p, s.m.s).y;
+    const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy), v = 310 * dt;
+    if(d <= v){
+      if(!s.dummy && s.m && s.m.hp > 0){
+        if(s.splash){
+          nearMons(tx, ty, 30, m => { m.curse = Math.max(m.curse, 1.5); m.slow = Math.max(m.slow, 1.5); hurt(m, s.d); });
+          flash(tx, ty, 34, 0.28, '139,108,240');
+        } else {
+          hurt(s.m, s.d, s.crit);
+        }
+      }
+      s.done = true;
+    } else {
+      s.x += dx / d * v;
+      s.y += dy / d * v;
+    }
+  }
+
+  for(const w of g.walls) w.t -= dt;
+  for(const c of g.corpses) c.t -= dt;
+
+  const prevTowers = g.towers.length;
+  g.shots   = g.shots.filter(s => !s.done && (s.dummy || s.m.hp > 0));
+  for(const m of g.mons) if(m.hp <= 0){
+    const q = at(m.p, m.s);
+    {
+      addParticles(q.x, q.y - 8, m.b.col, m.boss ? 30 : 10, 90);
+      addParticles(q.x, q.y - 8, '#120a18', m.boss ? 20 : 7, 60);
+      g.fx.push({type:'ring', x:q.x, y:q.y, r:m.b.r*1.4, t:0.25, maxT:0.25, c:'190,150,255'});
+    }
+  }
+  g.mons    = g.mons.filter(m => m.hp > 0);
+  g.units   = g.units.filter(u => u.hp > 0);
+  g.towers  = g.towers.filter(t => t.hp > 0);
+  g.towersLost += (prevTowers - g.towers.length);
+  g.walls   = g.walls.filter(w => w.hp > 0 && w.t > 0);
+  g.corpses = g.corpses.filter(c => c.t > 0);
+
+  if(g.hero <= 0) return lose();
+  if(!g.queue.length && !g.mons.length){
+    g.wave++;
+    if(g.wave >= g.waves.length) return win();
+    g.hero = Math.min(g.heroMax, g.hero + g.heroMax * 0.2);
+    g.souls += 4 + soulDropBonus(g.L);
+    g.state = 'rest';
+    g.rest = 2.4;
+    say('Wave Cleared! +20% Monarch HP & Souls.');
+  }
+}
+
+/* ============================================================================
+   8. CANVAS RENDERER: EXTENDED ELEVATION TERRACES, BRIDGES & MANHWA BOSSES
+   ============================================================================ */
+const cv = $('c');
+let ctx = cv.getContext('2d');
+const portraits = {};
+function portrait(k, tier){
+  const id = k + tier;
+  if(portraits[id]) return portraits[id];
+  const c = document.createElement('canvas'); c.width = c.height = 132;
+  const main = ctx, shape = LINEAGES[k].shape; ctx = c.getContext('2d');
+  drawUndead(shape, 66, 90, shape === 'bat' ? 27 : 32, 0, tier);
+  ctx = main;
+  return portraits[id] = c.toDataURL();
+}
+const pic = (k, tier, cls='') => `<img class="pic ${cls}" src="${portrait(k, tier)}" alt="${LINEAGES[k].tiers[tier].title}">`;
+let zoom = 1;
+function fit(){
+  const b = $('board');
+  const s = Math.max(0.3, Math.min(b.clientWidth / W, b.clientHeight / H)) * zoom;
+  const d = window.devicePixelRatio || 1;
+  cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
+  cv.width = W * s * d; cv.height = H * s * d;
+  ctx.setTransform(s * d, 0, 0, s * d, 0, 0);
+}
+new ResizeObserver(fit).observe($('board'));
+
+const disc = (a,b,r,c)=>{ ctx.fillStyle=c; ctx.beginPath(); ctx.arc(a,b,r,0,6.283); ctx.fill(); };
+const box  = (a,b,w,h,c)=>{ ctx.fillStyle=c; ctx.fillRect(a,b,w,h); };
+const poly = (c,...p)=>{ ctx.fillStyle=c; ctx.beginPath(); p.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q)); ctx.closePath(); ctx.fill(); };
+const ring = (a,b,r,c,w=2)=>{ ctx.strokeStyle=c; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(a,b,r,0,6.283); ctx.stroke(); };
+function bar(a,b,w,v,c='#7ad36b'){
+  box(a-w/2, b, w, 3.2, 'rgba(0,0,0,.8)');
+  box(a-w/2, b, w*Math.max(0, Math.min(1, v)), 3.2, c);
+}
+
+const INK='#06040b';
+function ink(pts, fill, rim){
+  const trace=()=>{ ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q)); ctx.closePath(); };
+  const xs=pts.map(q=>q[0]), mid=(Math.min(...xs)+Math.max(...xs))/2;
+  trace(); ctx.fillStyle=fill; ctx.fill();
+  ctx.save(); trace(); ctx.clip();
+  box(mid, -50, 200, 700, 'rgba(12,0,32,.42)');
+  ctx.restore();
+  trace(); ctx.lineJoin='miter'; ctx.strokeStyle=rim||INK; ctx.lineWidth=rim?1.4:2.2; ctx.stroke();
+}
+function eyes(x,y,d,col){
+  for(const k of [-1,1]){
+    poly(col,[x+k*d*.35,y+1],[x+k*d*1.7,y-d*.55],[x+k*d,y+2.2]);
+    disc(x+k*d*.8,y+.6,1,'#fff');
+  }
+}
+function aura(a,b,r,col,time){
+  ctx.globalAlpha=.3;
+  const p=[[a-r,b+r*.8]];
+  for(let i=0;i<=6;i++){
+    const x=a-r*1.2+i*r*.4;
+    p.push([x, b-r*(i%2?1.9:1.1)-Math.sin(time/130+i*2+a)*r*.18]);
+  }
+  p.push([a+r,b+r*.8]); poly(col,...p); ctx.globalAlpha=1;
+}
+function limb(pts, w){
+  ctx.lineCap='round';
+  for(const [col,lw] of [[INK,w+2.4],['#e9e4d2',w]]){ ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.beginPath(); pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q)); ctx.stroke(); }
+}
+function skull(x,y,s,soul){
+  ink([[x-s,y-s*.3],[x-s*.6,y-s],[x+s*.6,y-s],[x+s,y-s*.3],[x+s*.6,y+s*.35],[x+s*.45,y+s*.9],[x-s*.45,y+s*.9],[x-s*.6,y+s*.35]],'#e9e4d2');
+  for(const k of [-1,1]){ disc(x+k*s*.42,y-s*.1,s*.32,INK); disc(x+k*s*.42,y-s*.1,s*.17,soul); }
+  poly(INK,[x,y+s*.15],[x-s*.14,y+s*.45],[x+s*.14,y+s*.45]);
+  for(const k of [-1,0,1]) box(x+k*s*.25-.4,y+s*.55,.9,s*.35,INK);
+}
+function drawUndead(shape, a, b, r, time, tier){
+  const P=(...v)=>v.map(([x,y])=>[a+x*r, b+y*r]), soul=TIERS[tier].col, w=Math.sin(time/160+a)*.15;
+  ctx.fillStyle='rgba(0,0,0,.5)'; ctx.beginPath(); ctx.ellipse(a,b+r,r*1.2,r*.35,0,0,6.283); ctx.fill();
+  aura(a,b,r,soul,time);
+  if(shape==='hound'){
+    for(const x of [-.9,-.45,.5,1]) limb(P([x,0],[x-.2,.5],[x,1]),2.4);
+    limb(P([1,0],[.3,-.4],[-.6,-.35]),3.5); limb(P([1,0],[1.6,-.6+w]),2);
+    for(const x of [-.2,.2,.6]) limb(P([x,-.35],[x-.2,.1],[x,.3]),1.8);
+    skull(a-r*.9,b-r*.6,r*.62,soul); limb(P([-1.3,-.25],[-1.8,-.1]),3);
+  } else if(shape==='bat'){
+    for(const k of [-1,1]){
+      ctx.globalAlpha=.6; poly('#2a1b44',...P([0,-.4],[k*1.2,-1.6+w],[k*2.3,-1.1+w],[k*1.7,-.6],[k*1.8,0],[k*1.1,-.4],[k*.8,.3])); ctx.globalAlpha=1;
+      limb(P([0,-.4],[k*1.2,-1.6+w],[k*2.3,-1.1+w]),2.4); limb(P([k*1.2,-1.6+w],[k*1.8,0]),1.6);
+    }
+    limb(P([0,-.6],[0,.4],[.5,.9],[.9,.7+w]),3); skull(a,b-r*.85,r*.6,soul);
+  } else if(shape==='ghost' || shape==='horn'){
+    ink(P([0,-1.8],[.75,-1.2],[.8,-.2],[1.2,1],[.7,.6],[.4,1.1+w],[0,.6],[-.4,1.1-w],[-.7,.6],[-1.2,1],[-.8,-.2],[-.75,-1.2]),shape==='horn'?'#4a0d22':'#1d1436',soul);
+    skull(a,b-r*1.05,r*.45,soul);
+    limb(P([1.25,1],[1.25,-1.8]),2);
+    if(shape==='ghost') ink(P([1.25,-1.8],[.2,-2.2],[-.5,-1.6],[.3,-1.85],[1.2,-1.55]),'#cfd8e6');
+    else skull(a+r*1.25,b-r*2,r*.34,soul);
+    limb(P([.4,-.3],[1.25,-.1]),2);
+  } else {
+    const big=shape==='big', k=big?1.35:1;
+    for(const d of [-1,1]){ limb(P([d*.2,.2],[d*.45,.6],[d*.4,1]),big?4:2.4); limb(P([d*.45*k,-.75],[d*.9*k,-.3],[d*.85*k,.25]),big?4.5:2.4); }
+    limb(P([0,-.9],[0,.2]),3); limb(P([-.3,.2],[.3,.2]),3.5);
+    for(const [y,x] of [[-.75,.55],[-.45,.48],[-.15,.36]]) limb(P([-x*k,y+.14],[0,y],[x*k,y+.14]),1.8);
+    for(const d of [-1,1]) if(big||tier>=2) skull(a+d*r*.75*k,b-r*.8,r*.28*k,soul);
+    skull(a,b-r*1.4,r*.52,soul);
+    ink(P([.8*k,.35],[1.05*k,-1.3],[1.25*k,-1.7],[1.3*k,-1.2],[1.05*k,.4]),'#8d8578');
+  }
+  if(tier>=4) ink(P([-.45,-1.85],[-.55,-2.5],[-.2,-2.15],[0,-2.6],[.2,-2.15],[.55,-2.5],[.45,-1.85]),'#ffd059');
+}
+
+function drawCreature(shape, a, b, r, c, time, tier=-1){
+  if(tier >= 0) return drawUndead(shape, a, b, r, time, tier);
+  const P=(...v)=>v.map(([x,y])=>[a+x*r, b+y*r]);
+  const army=tier>=0, f=army?'#19132f':c, rim=army?c:null;
+  ctx.fillStyle='rgba(0,0,0,.5)'; ctx.beginPath(); ctx.ellipse(a,b+r,r*1.2,r*.35,0,0,6.283); ctx.fill();
+  if(army) aura(a,b,r,TIERS[tier].col,time);
+  const eye = army ? '#63e6ff' : '#ffe14d';
+  if(shape==='bat'){
+    const w=Math.sin(time/90+a)*.5;
+    ink(P([0,-.3],[-.9,-1.1],[-2,-1.3+w],[-1.6,-.4],[-1.3,-.6],[-1,.1],[-.5,0],[0,.7],[.5,0],[1,.1],[1.3,-.6],[1.6,-.4],[2,-1.3+w],[.9,-1.1]),f,rim);
+    ink(P([0,.2],[-.55,-.5],[-.6,-1.35],[-.2,-.95],[.2,-.95],[.6,-1.35],[.55,-.5]),f,rim);
+    eyes(a,b-r*.6,r*.24,eye);
+  } else if(shape==='hound'){
+    ink(P([-1.4,.3],[-1,-.3],[-.3,-.5],[.3,-.9],[.9,-.3],[1.7,-.7],[1.3,.2],[1.1,1],[.7,.4],[-.5,.4],[-.9,1],[-1,.4]),f,rim);
+    ink(P([-.8,.4],[-1.1,-.4],[-1,-1.4],[-.5,-.9],[0,-.9],[.5,-1.4],[.5,-.3],[-.2,.5]),f,rim);
+    eyes(a-r*.3,b-r*.5,r*.24,eye);
+  } else if(shape==='ghost'){
+    const w=Math.sin(time/200+a)*.15;
+    ink(P([0,-1.7],[.8,-1.1],[1.1,.1],[1.3,1+w],[.7,.5],[.3,1.1-w],[-.1,.5],[-.6,1.1+w],[-.8,.4],[-1.3,.9-w],[-1.1,.1],[-.8,-1.1]),f,rim);
+    ink(P([0,-1.3],[.5,-.8],[.3,-.2],[-.3,-.2],[-.5,-.8]),INK);
+    eyes(a,b-r*.85,r*.24,eye);
+  } else {
+    const big=shape==='big', w=big?1.3:.8;
+    ink(P([-.55,.3],[-.7,1],[-.2,1],[0,.55],[.2,1],[.7,1],[.55,.3]),f,rim);
+    ink(P([-w,-.7],[-.4,-.85],[.4,-.85],[w,-.7],[w*.6,.1],[.55,.5],[-.55,.5],[-w*.6,.1]),f,rim);
+    for(const k of [-1,1]) ink(P([k*w*.8,-.75],[k*(w+.4),-.95],[k*(w+.25),.3],[k*(w+.1),.75],[k*w*.75,.2]),f,rim);
+    ink(P([0,-1.75],[.45,-1.45],[.4,-.95],[0,-.65],[-.4,-.95],[-.45,-1.45]),shape==='skel'&&!army?'#eee8d6':f,rim);
+    if(shape!=='skel') for(const k of [-1,1]) ink(P([k*.3,-1.55],[k*.95,-2.05],[k*.5,-1.2]),army?TIERS[tier].col:'#e9dcc0');
+    eyes(a,b-r*1.3,r*.22,eye);
+  }
+  if(army){
+    ink(P([1.25,.6],[1.15,-.9],[1.4,-1.6],[1.55,-.8],[1.4,.6]),'#cfe6ff');
+    if(tier>=4) ink(P([-.45,-1.8],[-.55,-2.4],[-.2,-2.1],[0,-2.55],[.2,-2.1],[.55,-2.4],[.45,-1.8]),'#ffd059');
+  }
+}
+
+function drawManhwaBoss(m, a, b, time){
+  const r=m.b.r, art=m.b.art, c=m.b.col, glow=m.phase2?'#ff2a55':c;
+  const P=(...v)=>v.map(([x,y])=>[a+x*r, b+y*r]);
+  const w=Math.sin(time/150)*.15;
+  aura(a,b,r*1.25,glow,time);
+  ctx.strokeStyle=glow; ctx.lineWidth=1.2;
+  for(let i=0;i<10;i++){
+    const g2=i*.628+time/900;
+    ctx.beginPath(); ctx.moveTo(a+Math.cos(g2)*r*1.5,b+Math.sin(g2)*r*1.2); ctx.lineTo(a+Math.cos(g2)*r*2,b+Math.sin(g2)*r*1.6); ctx.stroke();
+  }
+  if(art==='cerb'){
+    drawCreature('hound',a,b,r,c,time);
+    for(const k of [-1,1]) drawCreature('hound',a+k*r*.85,b-r*.45,r*.55,c,time);
+    return;
+  }
+  if(art==='lycan'){ drawCreature('hound',a,b,r*1.15,c,time); return; }
+  if(art==='spider'){
+    ctx.lineCap='round';
+    for(const [col,lw] of [[INK,6],[c,3]]) for(const k of [-1,1]) for(let i=0;i<4;i++){
+      ctx.strokeStyle=col; ctx.lineWidth=lw; ctx.beginPath(); ctx.moveTo(a,b);
+      ctx.lineTo(a+k*r*(1+i*.12),b+r*(-.9+i*.4)); ctx.lineTo(a+k*r*1.6,b+r*(-.3+i*.45+w)); ctx.stroke();
+    }
+  }
+  if(art==='baran'||art==='kamish') for(const k of [-1,1])
+    ink(P([k*.3,-.5],[k*1.3,-1.6+w],[k*2.1,-1.4+w],[k*1.8,-.3],[k*1.45,-.55],[k*1.2,.2],[k*.8,-.1],[k*.4,.4]),art==='kamish'?'#3f7d6c':'#7a1f14');
+  if(art==='igris'||art==='monarch')
+    ink(P([-.7,-.8],[.7,-.8],[1.3+w,1.2],[.6,.8],[0,1.25],[-.6,.8],[-1.3+w,1.2]),art==='igris'?'#8d0f24':'#34093f');
+  drawCreature(art==='mage'?'ghost':'big',a,b,r,art==='monarch'||art==='igris'?'#211a33':c,time);
+  if(art==='monarch') ink(P([-.5,-1.65],[-.65,-2.3],[-.2,-1.95],[0,-2.45],[.2,-1.95],[.65,-2.3],[.5,-1.65]),'#ffd059');
+  if(art==='igris') ink(P([0,-1.7],[-.2,-2.3],[.5+w,-2.45],[1.1+w,-1.8],[.4,-2]),'#ff2a45');
+  if(art==='orc') ink(P([1.4,1],[1.55,-1.4],[2.1,-1.9],[2.2,-.9],[1.7,-.9],[1.65,1]),'#aeb8c6');
+  if(art==='baruka') for(const k of [-1,1]) ink(P([k*.35,-1.5],[k*1.1,-2.3],[k*.8,-1.4]),'#e4fbff');
+  if(art==='mage') for(let i=0;i<3;i++){ const g2=time/350+i*2.09; disc(a+Math.cos(g2)*r*1.5,b+Math.sin(g2)*r*.8,r*.18,'#d9c2ff'); }
+}
+
+const GEAR = {goblin:'blade', ghoul:'claw', spearman:'spear', scavenger:'spikes', imp:'flame', hound:'flame', cinderarc:'bow', brute:'club', vampire:'cape', shaman:'staff', abom:'spikes', stalker:'blade', spitter:'drip', ratswarm:'claw', widow:'drip', carrion:'club', iceelf:'blade', frostbear:'spikes', yeti:'club', witch:'staff', specter:'flame', gargoyle:'spikes', highorc:'club', orcsham:'staff', demonnob:'cape', wyvern:'flame', dragonkin:'spear', bonedrag:'spikes', royalgrd:'spear', seraph:'halo'};
+function gear(g2, a, b, r, c, time, back){
+  const P=(...v)=>v.map(([x,y])=>[a+x*r, b+y*r]), w=Math.sin(time/130+a)*.15;
+  if(back){
+    if(g2==='cape') ink(P([-.7,-.9],[.7,-.9],[1.5+w,1.1],[.4,.6],[0,1.1],[-.4,.6],[-1.5+w,1.1]),'#5c0a20');
+    if(g2==='spikes') for(const k of [-1,0,1]) ink(P([k*.7-.3,-.6],[k*1.3,-2.1],[k*.7+.3,-.6]),'#d8d0bc');
+    return;
+  }
+  if(g2==='blade') ink(P([1.3,.3],[2.1,-1],[1.9,-.1],[1.55,.45]),'#dbe8f5');
+  if(g2==='spear'){ ink(P([1.35,1],[1.45,-2],[1.62,-2],[1.55,1]),'#6b4a30'); ink(P([1.2,-1.9],[1.53,-2.8],[1.85,-1.9]),'#dbe8f5'); }
+  if(g2==='club') ink(P([1.2,.7],[1.5,-.6],[1.3,-1.6],[2,-2],[2.3,-1.1],[1.85,-.6],[1.5,.8]),'#5a3d2b');
+  if(g2==='bow'){ ctx.strokeStyle='#e0b070'; ctx.lineWidth=2.4; ctx.beginPath(); ctx.arc(a+r*.8,b-r*.3,r,-1.3,1.3); ctx.stroke(); }
+  if(g2==='staff'){ ink(P([1.3,1],[1.35,-1.7],[1.55,-1.7],[1.5,1]),'#4a3426'); disc(a+r*1.45,b-r*2,r*(.38+w*.4),c); disc(a+r*1.45,b-r*2,r*.15,'#fff'); }
+  if(g2==='claw') for(const k of [-1,1]) for(const i of [0,1,2]) ink(P([k*(1+i*.2),.3],[k*(1.35+i*.3),1.05],[k*(1.2+i*.2),.3]),'#eee8d6');
+  if(g2==='flame') for(let i=0;i<3;i++){ const t=(time/500+i/3)%1; ctx.globalAlpha=1-t; disc(a+Math.sin(i*4+time/200)*r,b-r*(1+t*1.6),r*.24*(1-t)+1,'#ffb13d'); ctx.globalAlpha=1; }
+  if(g2==='drip') for(const k of [-1,1]){ const t=(time/700+k*.3+1)%1; disc(a+k*r*.5,b-r*.6+t*r*1.6,2.2,'#a8ff4a'); }
+  if(g2==='halo'){ ctx.strokeStyle='#ffe27a'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.ellipse(a,b-r*2.2,r*.8,r*.25,0,0,6.283); ctx.stroke(); }
+}
+
+function paintBg(Z){
+  const cv2=document.createElement('canvas'); cv2.width=W*3; cv2.height=H*3;
+  const x=cv2.getContext('2d'); x.scale(3,3);
+  const grd=x.createRadialGradient(180,260,40,180,280,400);
+  grd.addColorStop(0,Z[4]); grd.addColorStop(1,Z[2]); x.fillStyle=grd; x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(0,0,0,.35)';
+  for(let j=0;j<H;j+=7) for(let i=(j%14)/2;i<W;i+=7){
+    const d=Math.hypot(i-180,j-280)/330; x.beginPath(); x.arc(i,j,Math.min(2.2,d*d*2),0,6.283); x.fill();
+  }
+  x.lineJoin=x.lineCap='round';
+  const road=(col,lw,dy=0)=>g.paths.forEach(p=>{ x.strokeStyle=col; x.lineWidth=lw; x.beginPath(); p.pts.forEach(([i,j],n)=>n?x.lineTo(i,j+dy):x.moveTo(i,j+dy)); x.stroke(); });
+  road('rgba(0,0,0,.6)',66,9); road(INK,62); road(Z[6],56); road(INK,51); road(Z[5],47);
+  const r=rand(g.L*31+5);
+  g.paths.forEach(p=>{ for(let s2=14;s2<p.len;s2+=19){
+    const q=pointOnPath(p,s2), n=pointOnPath(p,s2+2), an=Math.atan2(n.y-q.y,n.x-q.x);
+    x.save(); x.translate(q.x,q.y); x.rotate(an);
+    x.strokeStyle='rgba(0,0,0,.45)'; x.lineWidth=1.3; x.beginPath();
+    x.moveTo(0,-21); x.lineTo(r()*5-2,-3); x.lineTo(r()*6-3,21); x.moveTo(0,r()*14-7); x.lineTo(14,r()*18-9); x.stroke();
+    x.strokeStyle='rgba(255,255,255,.14)'; x.beginPath(); x.moveTo(2,-20); x.lineTo(r()*5,-6); x.stroke(); x.restore();
+  }});
+  const shard=(pts,col)=>{ x.beginPath(); pts.forEach((p,n)=>n?x.lineTo(...p):x.moveTo(...p)); x.closePath(); x.fillStyle=col; x.fill(); x.strokeStyle=INK; x.lineWidth=2; x.stroke(); };
+  for(const d of g.deco){
+    const {x:i,y:j,k}=d, h=20+k*7;
+    x.fillStyle='rgba(0,0,0,.55)'; x.beginPath(); x.ellipse(i+5,j+10,16,6,0,0,6.283); x.fill();
+    const col=k===0?Z[7]:Z[6];
+    shard([[i-12,j+10],[i-7,j-h*.5],[i-1,j-h],[i+3,j+10]],col);
+    shard([[i+1,j+10],[i-1,j-h],[i+8,j-h*.4],[i+13,j+10]],Z[2]);
+    shard([[i+6,j+11],[i+13,j-h*.35],[i+18,j+11]],col);
+  }
+  return cv2;
+}
+
+function draw(time){
+  if(!g) return;
+  ctx.save();
+  if(g.shake > 0){
+    ctx.translate((Math.random()-0.5)*7, (Math.random()-0.5)*7);
+  }
+
+  const Z = ZONES[zoneOf(g.L)];
+  if(!g.bg) g.bg = paintBg(Z);
+  ctx.drawImage(g.bg, 0, 0, W, H);
+
+  for(const tc of g.torches){
+    const fl = Math.sin(time/90 + tc.p) * 1.5;
+    box(tc.x - 1.5, tc.y - 4, 3, 9, '#5e4636');
+    disc(tc.x, tc.y - 6, 5 + fl*0.5, 'rgba(255,140,40,0.28)');
+    disc(tc.x, tc.y - 6, 2.5 + fl*0.3, '#ffbe4f');
+  }
+
+  for(const P of g.paths){
+    const [gx, gy] = P.pts[0];
+    const gp = (g.gatePulse > 0 ? 5 : 0) + Math.sin(time/220)*2;
+    disc(gx, gy + 4, 20 + gp, 'rgba(139,108,240,0.25)');
+    ring(gx, gy + 4, 15 + gp*0.6, '#8b6cf0', 2.5);
+    ring(gx, gy + 4, 9 - gp*0.3, '#5dd6b0', 1.8);
+  }
+
+  if(false){
+    const ready = g.kills >= KILLS_FOR_TOWER;
+    g.spots.forEach((s, i)=>{
+      if(g.towers.some(t => t.i === i)) return;
+      const q = at(s.p, s.s);
+      ctx.setLineDash([4, 4]);
+      ring(q.x, q.y, 13, ready ? '#5dd6b0' : 'rgba(255,255,255,.32)');
+      ctx.setLineDash([]);
+      ctx.fillStyle = ready ? '#5dd6b0' : 'rgba(255,255,255,.38)';
+      ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('+', q.x, q.y + 5);
+    });
+  }
+
+  for(const c of g.corpses){
+    box(c.x - 7, c.y - 2, 14, 3.5, '#c9c3b0');
+    disc(c.x + 7, c.y, 2.8, '#c9c3b0');
+  }
+
+  // Active Monarch Domains (Rotating Sovereign Rune Circle)
+  for(const dom of g.domains){
+    const alpha = Math.min(1, dom.t / 1.2);
+    ctx.save();
+    ctx.globalAlpha = 0.18 * alpha;
+    disc(dom.x, dom.y, dom.r, '#8b6cf0');
+    ctx.globalAlpha = 0.65 * alpha;
+    ring(dom.x, dom.y, dom.r, '#ffd059', 2);
+    ring(dom.x, dom.y, dom.r * 0.72, '#8b6cf0', 1.5);
+    for(let i = 0; i < 6; i++){
+      const ang = time / 450 + i * 1.047;
+      disc(dom.x + Math.cos(ang)*dom.r, dom.y + Math.sin(ang)*dom.r, 3, '#ffd059');
+    }
+    ctx.restore();
+  }
+
+  for(const tg of g.telegraphs){
+    const pct = 1 - (tg.t / tg.maxT);
+    if(tg.type === 'circle'){
+      ctx.fillStyle = `rgba(${tg.col}, ${0.14 + pct*0.22})`;
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r, 0, 6.283); ctx.fill();
+      ring(tg.x, tg.y, tg.r * pct, `rgba(${tg.col}, 0.85)`, 2);
+      ring(tg.x, tg.y, tg.r, `rgba(${tg.col}, 0.5)`, 1.2);
+    } else if(tg.type === 'line'){
+      ctx.strokeStyle = `rgba(${tg.col}, ${0.25 + pct*0.55})`;
+      ctx.lineWidth = tg.w * (0.4 + pct*0.6);
+      ctx.beginPath(); ctx.moveTo(tg.x1, tg.y1); ctx.lineTo(tg.x2, tg.y2); ctx.stroke();
+    }
+  }
+
+  // Shadow Monarch Throne Gate at bottom
+  box(150, HERO.y + 6, 60, 38, '#3a2214');
+  ctx.fillStyle = '#3a2214'; ctx.beginPath(); ctx.arc(180, HERO.y + 8, 30, Math.PI, 0); ctx.fill();
+  box(178, HERO.y - 18, 4, 62, '#1c0f08');
+  ring(180, HERO.y + 8, 30, Z[7], 2.5);
+
+  const hx = HERO.x, hy = HERO.y + 5, sw = Math.sin(time/300)*4, G='#63ffb0';
+  ctx.save(); ctx.translate(hx, hy+10); ctx.scale(1,.34);
+  ring(0,0,44,G,3); ring(0,0,33,'#8b6cf0',2);
+  for(let i=0;i<8;i++){ const t=time/900+i*.785; disc(Math.cos(t)*38.5, Math.sin(t)*38.5, 3, G); }
+  ctx.restore();
+  aura(hx, hy-8, 20, '#7a3cff', time);
+  ink([[hx-9,hy-30],[hx+9,hy-30],[hx+23+sw,hy+13],[hx+12,hy+6],[hx+5+sw,hy+15],[hx,hy+7],[hx-6+sw,hy+15],[hx-13,hy+6],[hx-23+sw,hy+13]], '#2a1148', '#a77bff');
+  ink([[hx-6,hy-22],[hx+6,hy-22],[hx+4,hy+4],[hx-4,hy+4]], '#0d0816');
+  for(const y of [-17,-11,-5]) limb([[hx-5,hy+y+2],[hx,hy+y],[hx+5,hy+y+2]], 1.4);
+  ink([[hx,hy-49],[hx+12,hy-38],[hx+10,hy-24],[hx,hy-20],[hx-10,hy-24],[hx-12,hy-38]], '#1a0d2e', '#a77bff');
+  skull(hx, hy-32, 7.5, G);
+  for(const d of [-1,1]){
+    ink([[hx+d*8,hy-42],[hx+d*19,hy-55],[hx+d*14,hy-38]], '#cfc6b4');
+    skull(hx+d*15, hy-21, 5.5, '#b794ff');
+  }
+  limb([[hx+10,hy-16],[hx+23,hy-10]], 2.6); limb([[hx+23,hy+12],[hx+23,hy-38]], 2.4);
+  aura(hx+23, hy-43, 7, G, time); skull(hx+23, hy-43, 6, G);
+  limb([[hx-10,hy-16],[hx-24,hy-22+sw*.5]], 2.6); disc(hx-25, hy-27+sw*.5, 4+Math.sin(time/120), G); disc(hx-25, hy-27+sw*.5, 1.8, '#fff');
+  bar(hx, hy+16, 62, g.hero / g.heroMax, '#ff5d6c');
+
+  for(const w of g.walls){
+    const q = at(w.p, w.s);
+    for(let i = -2; i <= 2; i++){
+      box(q.x + i*7 - 2, q.y - 12, 4.5, 24, '#e6dfc8');
+      disc(q.x + i*7, q.y - 13, 2.8, '#e6dfc8');
+    }
+    bar(q.x, q.y + 15, 32, w.hp / w.max);
+  }
+
+  for(const w of g.towers){
+    const {x:a, y:b} = at(w.p, w.s);
+    box(a-14, b-12, 28, 26, '#6d7675');
+    for(let i = 0; i < 3; i++) box(a-14 + i*10.5, b-18, 7, 6, '#6d7675');
+    box(a-4, b+1, 8, 13, '#222625');
+    if(w.k === 'mage'){
+      poly('#8b6cf0', [a,b-42], [a-10,b-18], [a+10,b-18]);
+      disc(a, b-28, 4, '#18151f'); disc(a+12, b-32, 4, '#b79bff');
+    } else {
+      disc(a, b-25, 6, '#eee9d8');
+      disc(a-2, b-26, 1.5, '#222'); disc(a+2, b-26, 1.5, '#222');
+      ring(a+9, b-24, 6, '#e0a03c');
+    }
+    if(w.frozen > 0) ring(a, b-10, 18, '#7ce0ff', 2);
+    bar(a, b+17, 28, w.hp / w.max);
+  }
+
+  for(const u of g.units){
+    const st = unitStats(u.k);
+    let {x:a, y:b} = at(u.p, u.s);
+    let ang = 0;
+    if(u.swing > 0){
+      ang = Math.atan2(u.ty - b, u.tx - a);
+      const lunge = Math.sin(u.swing / 0.2 * Math.PI) * 8;
+      a += Math.cos(ang) * lunge;
+      b += Math.sin(ang) * lunge;
+    }
+
+    if(u.tier >= 2){
+      ctx.globalAlpha = 0.2;
+      ring(a, b, 50, TIERS[u.tier].col, 1);
+      ctx.globalAlpha = 1;
+    }
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = TIERS[u.tier].col;
+    ctx.beginPath(); ctx.ellipse(a, b+14, 17, 6, 0, 0, 6.283); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.save(); ctx.translate(a,b); ctx.scale(.75,.75); ctx.translate(-a,-b);
+    drawCreature(st.shape, a, b, st.shape === 'big' ? 16 : 13, st.col, time, u.tier);
+    ctx.restore();
+
+    if(u.swing > 0){
+      ctx.strokeStyle = u.tier >= 3 ? '#e2a3ff' : '#fff1c9';
+      ctx.lineWidth = u.tier >= 3 ? 3.5 : 2.5;
+      ctx.beginPath();
+      ctx.arc(a, b, st.splash ? 24 : 16, ang - 0.95, ang + 0.95);
+      ctx.stroke();
+    }
+
+    if(u.hp < u.max || u.shield > 0){
+      bar(a, b - 36, 26, u.hp / u.max, '#5dd6b0');
+      if(u.shield > 0) bar(a, b - 40, 26, Math.min(1, u.shield / (u.max*0.2)), '#68b5ff');
+    }
+  }
+
+  let activeBoss = null;
+  for(const m of [...g.mons].sort((i,j)=>at(i.p,i.s).y - at(j.p,j.s).y)){
+    const q0 = at(m.p, m.s), q1 = at(m.p, m.s+3), an = Math.atan2(q1.y-q0.y, q1.x-q0.x);
+    const lunge = Math.sin(m.atk/0.22*Math.PI)*9, jit = m.flash > 0 ? Math.sin(time/12)*2 : 0;
+    const a = q0.x - Math.sin(an)*(m.lane||0) + Math.cos(an)*lunge + jit, b = q0.y + Math.cos(an)*(m.lane||0) + Math.sin(an)*lunge;
+    const r = m.b.r, k = (m.boss ? .62 : .7) * Math.min(1, .3 + m.age*1.6);
+    const y = b - (m.fly ? 6 + Math.sin(m.bob)*3 : Math.abs(Math.sin(m.bob))*2.5);
+    if(m.age < .5) ring(a, b, r*(1.6 - m.age*2), '#a98bff', 3);
+    if(m.cast > 0){
+      ring(a, b, r*(2 - m.cast), m.b.col, 2);
+      for(let i=0;i<6;i++){ const t=time/200+i*1.047; disc(a+Math.cos(t)*r*1.5, b+Math.sin(t)*r*.7, 2.5, '#fff'); }
+    }
+    ctx.save(); ctx.translate(a,b); ctx.scale(k, k*(1 + Math.sin(m.bob*.5)*.04)); ctx.translate(-a,-b);
+    if(m.dash > 0 || (m.b.shape === 'ghost' && m.cast > 0)){
+      ctx.globalAlpha = .25;
+      for(const n of [2,1]) drawCreature(m.b.shape, a - Math.cos(an)*n*22, y - Math.sin(an)*n*22, r, m.b.col, time);
+      ctx.globalAlpha = 1;
+    }
+    if(m.stealth) ctx.globalAlpha = 0.45;
+    if(m.curse > 0) ring(a, b, r + 4, '#a98bff', 1.5);
+    if(m.elite || m.frenzy) aura(a, y, r*1.15, m.frenzy ? '#ff2a2a' : '#ffc43d', time);
+    if(m.boss){ activeBoss = m; drawManhwaBoss(m, a, y, time); }
+    else {
+      gear(GEAR[m.k], a, y, r, m.b.col, time, true);
+      drawCreature(m.b.shape, a, y, r, m.b.col, time);
+      gear(GEAR[m.k], a, y, r, m.b.col, time, false);
+      if(m.b.shape === 'big' || m.b.shape === 'hound') for(const i of [-2,0,2]) poly('#fff',[a+i*r*.1-2,y-r*(m.b.shape==='big'?1.05:.1)],[a+i*r*.1,y-r*(m.b.shape==='big'?.8:-.18)],[a+i*r*.1+2,y-r*(m.b.shape==='big'?1.05:.1)]);
+      if(m.elite) ink([[a-r*.5,y-r*2],[a-r*.6,y-r*2.6],[a,y-r*2.25],[a+r*.6,y-r*2.6],[a+r*.5,y-r*2]], '#ffd059');
+      if(m.b.heal){ const t=(time/600)%1; ctx.fillStyle='#7dffb0'; ctx.font='bold 12px system-ui'; ctx.fillText('+', a - r, y - r*(1+t)); }
+      if(m.hp < m.max) bar(a, y - r*(m.elite ? 2.9 : 2.3), r*2.1, m.hp / m.max, m.elite ? '#ffd059' : '#ff8a5c');
+    }
+    if(m.flash > 0){ ctx.globalAlpha = .8; for(let i=0;i<4;i++){ const t=i*1.57+.6; poly('#fff',[a+Math.cos(t)*r*1.5, y-r*.5+Math.sin(t)*r*1.5],[a+2,y-r*.5],[a-2,y-r*.5+3]); } }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+
+  for(const s of g.shots){
+    disc(s.x, s.y, s.crit ? 4.5 : 3.5, s.c);
+  }
+
+  for(const f of g.fx){
+    if(f.type === 'ring'){
+      disc(f.x, f.y, f.r, `rgba(${f.c},${Math.min(0.5, f.t / f.maxT * 0.5)})`);
+    } else if(f.type === 'beam'){
+      ctx.strokeStyle = f.col; ctx.lineWidth = 3 * (f.t / f.maxT);
+      ctx.beginPath(); ctx.moveTo(f.x1, f.y1); ctx.lineTo(f.x2, f.y2); ctx.stroke();
+    } else if(f.type === 'part'){
+      ctx.globalAlpha = Math.max(0, f.t / f.maxT);
+      disc(f.x, f.y, f.r, f.col);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  const weather = Z[8];
+  for(const p of g.amb){
+    ctx.globalAlpha = 0.32;
+    const col = weather === 'embers' ? '#ff8833' : weather === 'snow' ? '#d4f2ff' : weather === 'poison' ? '#9be043' : weather === 'crimson' ? '#ff4d6d' : '#cbb9ff';
+    disc(p.x, p.y, p.r, col);
+    ctx.globalAlpha = 1;
+  }
+
+  for(const fl of g.floats){
+    ctx.globalAlpha = Math.min(1, fl.t * 1.4);
+    ctx.fillStyle = fl.col;
+    ctx.font = `bold ${fl.size}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.font = `italic 900 ${fl.size+2}px system-ui`; ctx.strokeStyle = '#06040b'; ctx.lineWidth = 3.5;
+    ctx.strokeText(fl.text, fl.x, fl.y); ctx.fillText(fl.text, fl.x, fl.y);
+    ctx.globalAlpha = 1;
+  }
+
+  if(activeBoss){
+    ink([[58,4],[312,4],[302,30],[48,30]], '#120a18', activeBoss.phase2 ? '#ff2a55' : '#f4f0ff');
+    bar(180, 23, 236, activeBoss.hp / activeBoss.max, activeBoss.phase2 ? '#ff2a55' : '#ff6a3d');
+    ctx.fillStyle = '#ffe5b8'; ctx.font = 'bold 10.5px system-ui'; ctx.textAlign = 'center';
+    ctx.fillText(`${activeBoss.b.name}${activeBoss.phase2 ? ' [ENRAGED]' : ''}`, 180, 18);
+  }
+
+  ctx.restore();
+}
+
+/* ============================================================================
+   9. HUD, RADIAL COOLDOWN ANIMATIONS & INPUT HANDLERS
+   ============================================================================ */
+let hintT = 0;
+function say(t){ $('hint').textContent = t; hintT = 3; }
+
+function pulseReady(el){
+  el.classList.remove('ready-flash');
+  void el.offsetWidth;
+  el.classList.add('ready-flash');
+}
+
+function updateCooldownVisual(el, cd, maxCd){
+  const sweep = el.querySelector('.cd-sweep');
+  const timer = el.querySelector('.cd-timer');
+  if(cd > 0 && maxCd > 0){
+    const remDeg = Math.round((cd / maxCd) * 360);
+    el.classList.add('cooling');
+    sweep.style.setProperty('--deg', remDeg + 'deg');
+    timer.textContent = cd.toFixed(1) + 's';
+  } else {
+    el.classList.remove('cooling');
+    sweep.style.setProperty('--deg', '0deg');
+    timer.textContent = '';
+  }
+}
+
+const spellBtn = {}, armyBtn = {};
+const spellKeys = Object.keys(SPELL);
+
+spellKeys.forEach((k, idx) => {
+  const s = SPELL[k];
+  const e = document.createElement('button');
+  e.className = 'spell-card';
+  e.innerHTML = `
+    <div class="spell-top">
+      <span class="spell-key">${idx + 1}</span>
+      <span class="spell-cost">${s.cost}E</span>
+    </div>
+    <div class="spell-ico" style="border:1px solid ${s.col}55">${ICONS[k]}</div>
+    <b style="color:${s.col}">${s.name}</b>
+    <small class="spell-sub">${s.tag} · ${s.cd}s</small>
+    <div class="cd-sweep"></div>
+    <div class="cd-timer"></div>
+  `;
+  e.onclick = ()=>{
+    if(!g) return;
+    if(g.L < s.unlock) return say(`${s.name} unlocks at Gate ${s.unlock}!`);
+    if(g.state !== 'play') return;
+    if((g.spellCds[k] || 0) > 0) return say(`${s.name} cooling down (${g.spellCds[k].toFixed(1)}s)`);
+    sel = sel === k ? null : k;
+    say(sel ? `Tap on the dungeon map to cast ${s.name}` : '');
+  };
+  $('spells').appendChild(e);
+  spellBtn[k] = e;
+});
+
+function refreshSpellLocks(){
+  if(!g) return;
+  for(const k of spellKeys){
+    const s = SPELL[k];
+    const el = spellBtn[k];
+    const locked = g.L < s.unlock;
+    el.classList.toggle('locked', locked);
+    el.querySelector('.spell-sub').textContent = locked ? `Gate ${s.unlock}+` : `${s.tag} · ${s.cd}s`;
+  }
+}
+
+function armyBar(){
+  $('army').innerHTML = '';
+  for(const k in armyBtn) delete armyBtn[k];
+  const uMap = activeUnits();
+  for(const [k, u] of Object.entries(uMap)){
+    if(!u || !u.unlocked) continue;
+    const st = unitStats(k, u);
+    const tMeta = TIERS[u.tier];
+    const e = document.createElement('button');
+    e.innerHTML = `
+      <span class="tier-tag">T${u.tier+1}</span><span class="slot-tag" title="Army space">${weight(k, u.tier)}▣</span>
+      ${pic(k, u.tier)}
+      <b>${st.name}</b>
+      <span class="price"><i class="s">${st.cost}</i><i class="m">${st.energy}</i></span>
+      <div class="cd-sweep"></div>
+      <div class="cd-timer"></div>
+    `;
+    e.style.setProperty('--tc', tMeta.col);
+    e.style.borderColor = tMeta.col;
+    e.onclick = ()=>summon(k);
+    $('army').appendChild(e);
+    armyBtn[k] = e;
+  }
+}
+
+function hud(){
+  if(!g) return;
+  $('lvl').textContent = `Gate ${g.L} · W${Math.min(g.wave+1, g.waves.length)}/${g.waves.length}`;
+  $('towers').textContent = `Army ${armyUsed()}/${armyCap(g.L)}`;
+  $('souls').textContent = `${g.souls}S`;
+  $('cores').textContent = `${save.cores}C`;
+
+  const h = Math.max(0, g.hero / g.heroMax);
+  $('hpfill').style.width = h * 100 + '%';
+  $('hpfill').style.background = h > 0.5 ? '#3a8f54' : h > 0.25 ? '#b87b1e' : '#b83242';
+  $('hptext').textContent = `Monarch HP ${Math.ceil(Math.max(0, g.hero))} / ${g.heroMax}${g.combo >= 6 ? ` · ${g.combo}x Fever` : ''}`;
+
+  $('fill').style.width = g.energy * 10 + '%';
+  $('etext').textContent = `Mana Energy ${Math.floor(g.energy)} / 10`;
+
+  for(const k in SPELL){
+    const sp = SPELL[k];
+    const cd = g.spellCds[k] || 0;
+    const el = spellBtn[k];
+    const locked = g.L < sp.unlock;
+    el.classList.toggle('sel', sel === k);
+    el.classList.toggle('no', locked || g.energy < sp.cost || cd > 0);
+    updateCooldownVisual(el, cd, sp.cd);
+  }
+  const uMap = activeUnits();
+  for(const k in armyBtn){
+    const st = unitStats(k, uMap[k]);
+    const cd = g.unitCds[k] || 0;
+    const el = armyBtn[k];
+    el.classList.toggle('no', g.souls < st.cost || g.energy < st.energy || cd > 0);
+    updateCooldownVisual(el, cd, st.summonCd);
+  }
+}
+
+$('zoom').onclick = ()=>{
+  zoom = zoom === 1 ? 1.7 : 1; $('zoom').textContent = zoom === 1 ? 'Zoom' : 'Full map'; fit();
+  const v = $('view'); v.scrollTo((v.scrollWidth - v.clientWidth)/2, v.scrollHeight);
+};
+cv.addEventListener('click', e=>{
+  const r = cv.getBoundingClientRect();
+  cast((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height);
+});
+
+document.addEventListener('keydown', e=>{
+  if(modalOpen || !g || g.state !== 'play') return;
+  const idx = '123456'.indexOf(e.key);
+  if(idx >= 0){
+    const k = spellKeys[idx];
+    if(k && spellBtn[k]) spellBtn[k].click();
+  } else if(e.key === 'Escape'){
+    sel = null; say('');
+  }
+});
+
+$('gateJumpBtn').onclick = ()=> openGateSwitcher();
+$('armyBtn').onclick = ()=> openArmyModal(g.state === 'menu');
+$('pause').onclick = ()=>{ if(modalOpen) return; paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; };
+$('speed').onclick = ()=>{ speed = speed === 1 ? 2 : 1; $('speed').textContent = speed + 'x'; };
+$('home').onclick  = ()=> menu();
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && g && g.state === 'play'){ paused = true; $('pause').textContent = 'Resume'; }
+});
+
+function tick(dt){
+  if(!g) return;
+  if(g.state === 'rest'){
+    g.rest -= dt;
+    g.energy = Math.min(10, g.energy + 0.95 * dt);
+    if(g.rest <= 0) startWave();
+  } else {
+    step(dt);
+  }
+
+  for(const f of g.fx){
+    f.t -= dt;
+    if(f.type === 'part'){ f.x += f.vx * dt; f.y += f.vy * dt; }
+  }
+  g.fx = g.fx.filter(f => f.t > 0);
+
+  for(const fl of g.floats){ fl.t -= dt; fl.y += fl.vy * dt; }
+  g.floats = g.floats.filter(fl => fl.t > 0);
+
+  const weather = ZONES[zoneOf(g.L)][8];
+  for(const p of g.amb){
+    if(weather === 'embers' || weather === 'sparks'){
+      p.y -= p.sp * dt; p.x += Math.sin(p.ph += dt*2) * 8 * dt;
+      if(p.y < 0){ p.y = H; p.x = Math.random()*W; }
+    } else {
+      p.y += p.sp * 0.7 * dt; p.x += Math.cos(p.ph += dt*1.5) * 6 * dt;
+      if(p.y > H){ p.y = 0; p.x = Math.random()*W; }
+    }
+  }
+}
+
+let last = 0;
+function loop(t){
+  const dt = Math.min(0.05, (t - last) / 1000 || 0);
+  last = t;
+  if(!paused && !modalOpen){
+    for(let i = 0; i < speed; i++) tick(dt);
+  }
+  if(hintT > 0 && (hintT -= dt) <= 0 && !sel) $('hint').textContent = '';
+  draw(t);
+  hud();
+  requestAnimationFrame(loop);
+}
+
+menu();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
